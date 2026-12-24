@@ -1,5 +1,5 @@
 // Telefon katmanı. js/app.js'ten önce yüklenir ve ona PikapLibrary arayüzünü sağlar.
-// window.PikapNative: Android'de MainActivity.Bridge, önizlemede mobil/web/onizleme-native.js.
+// window.PikapNative: Android'de MainActivity.Bridge, önizlemede mobil/web/onizleme-native.js, iPhone'da ios/web-native.js.
 (() => {
   'use strict';
   const native = window.PikapNative;
@@ -38,12 +38,13 @@
   }
 
   window.PikapLibrary = Object.freeze({
+    inFolder: native.inFolder !== false, // iPhone'da klasör yoktur; şarkılar uygulamanın içinde durur.
     publish,
     openPlayer: () => ui.openPlayer(),
     openLibrary: () => ui.go('library'),
     async load() {
       catalog = await storageGet(CATALOG) || [];
-      const found = JSON.parse(native.exists(JSON.stringify(catalog.map(song => song.path))));
+      const found = JSON.parse(await native.exists(JSON.stringify(catalog.map(song => song.path))));
       const songs = catalog.filter((_, index) => found[index]);
       return { missing: catalog.length - songs.length, songs: songs.map(song => ({ ...song, url: urlOf(song.path) })) };
     },

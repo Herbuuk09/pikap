@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node mobil/onizleme.cjs",
     "apk": "node mobil/derle.cjs",
-    "test": "node --test tests/track-model.cjs && node tests/mobil.cjs"
+    "ios": "node ios/derle.cjs",
+    "test": "node --test tests/track-model.cjs && node tests/mobil.cjs && node tests/ios.cjs"
   },
   "devDependencies": {
     "playwright": "^1.64.0"

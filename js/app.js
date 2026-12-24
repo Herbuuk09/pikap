@@ -680,7 +680,7 @@
       remove.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
       remove.onclick = (e) => {
         e.stopPropagation();
-        showConfirmModal(`"${t.title}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.`, () => removeTrack(t.id));
+        showConfirmModal(`"${t.title}" listeden kaldırılsın mı? ${library.inFolder ? 'Pikap klasöründeki' : 'Pikap\'a kaydedilen'} dosyası da silinir.`, () => removeTrack(t.id));
       };
       actions.appendChild(remove);
 
@@ -795,7 +795,7 @@
     }
     updateSelectionUI();
     renderPlaylist();
-    if (!await library.remove(fileKey)) persistNote.textContent = 'Parça listeden kaldırıldı ama Pikap klasöründeki dosyası silinemedi.';
+    if (!await library.remove(fileKey)) persistNote.textContent = 'Parça listeden kaldırıldı ama dosyası silinemedi.';
   }
 
   function movePlayingBubble() {
@@ -945,7 +945,7 @@
       await libraryReady;
       let failures = 0;
       for (const [index, song] of songs.entries()) {
-        persistNote.textContent = `${index + 1}/${songs.length} şarkı Pikap klasörüne kopyalanıyor…`;
+        persistNote.textContent = `${index + 1}/${songs.length} şarkı ${library.inFolder ? 'Pikap klasörüne' : 'Pikap\'a'} kopyalanıyor…`;
         try {
           const { path, url } = await library.save(song);
           addTrack({ ...song, path }, url);

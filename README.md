@@ -1,10 +1,16 @@
 # Pikap
 
-Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir Android uygulaması. Android 8 ve üzerinde çalışır. Müzik için internet gerekmez; internet izni yalnızca GitHub'daki son sürüme bakmak ve onaylarsanız indirip kurmak içindir.
+Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir telefon uygulaması. Android 8 ve üzerinde çalışır. Müzik için internet gerekmez; internet izni yalnızca GitHub'daki son sürüme bakmak ve onaylarsanız indirip kurmak içindir.
 
 ## İndirme ve güncelleme
 
 [**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Yeni sürüm çıkınca uygulama açılışta sorar, indirir ve Android'in kurulum penceresini açar; şarkılar ve ayarlar kalır. Elle bakmak için sağ üstteki **Hesap > Güncellemeleri denetle**.
+
+## iPhone
+
+iPhone APK kuramaz; aynı uygulama Safari'den ana ekrana eklenen bir web uygulaması olarak kurulur. Dosyalar telefona kaydedilir ve internetsiz açılır. Şarkılar Dosyalar uygulamasından seçilir ve uygulamanın kendi deposunda durur; `Music/Pikap` klasörü yalnızca Android'dedir. Uygulama ana ekrandan silinirse şarkılar da silinir.
+
+`ios/` kaynakları tutar, `npm run ios` yayınlanacak siteyi `docs/` klasörüne hazırlar. `docs/` elle düzenlenmez; her sürümde yeniden üretilir.
 
 ## Bilgisayarda çalıştırma
 
@@ -35,4 +41,4 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 
 ## Kontrol
 
-`npm install`, ardından `npm test`: veri modelini ve telefon arayüzünü kurulu Microsoft Edge ile dener.
+`npm install`, ardından `npm test`: veri modelini, telefon arayüzünü ve iPhone sürümünü kurulu Microsoft Edge ile dener.

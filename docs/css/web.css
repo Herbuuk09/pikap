@@ -1,0 +1,21 @@
+/* iPhone (ana ekrana kurulan web) sürümü. mobile.css'ten sonra yüklenir. */
+:root { --safe-bottom: max(0px, calc(env(safe-area-inset-bottom) - 12px)); }
+body { box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); --dock: calc(92px + var(--safe-bottom)); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.has-track:not(.player-open) { --dock: calc(164px + var(--safe-bottom)); }
+input { -webkit-user-select: text; user-select: text; }
+.dock { bottom: calc(10px + var(--safe-bottom)); }
+.popover { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+/* 16 pikselden küçük kutuya dokununca iOS sayfayı yakınlaştırır. */
+.search-row input, .new-playlist-form input, .group-modal-input { font-size: 16px; }
+.update-browser { display: none; }
+.install-guide { background: rgba(10,8,5,.88); }
+.install-guide .modal-card { text-align: center; }
+.install-guide img { border-radius: 18px; margin-bottom: 14px; }
+.install-guide ol { margin: 0 0 14px; padding-left: 22px; text-align: left; font-size: 16px; line-height: 1.5; }
+.install-guide li { margin-bottom: 8px; }
+.install-guide :is(p, span) { color: var(--text-dim); font-size: 14px; }
+.install-guide .modal-btn { display: block; box-sizing: border-box; width: 100%; margin-top: 8px; padding: 13px 16px; text-decoration: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body { --dock: calc(62px + var(--safe-bottom)); }
+  body.has-track:not(.player-open) { --dock: calc(134px + var(--safe-bottom)); }
+}
