@@ -207,10 +207,7 @@
       nav.append(button);
       return button;
     }
-    const buttons = Object.entries(VIEWS).map(([name, [label, path]]) => [name, navButton(label, path, () => {
-      go(name);
-      if (name === 'search') document.getElementById('searchInput').focus();
-    })]);
+    const buttons = Object.entries(VIEWS).map(([name, [label, path]]) => [name, navButton(label, path, () => go(name))]);
     const add = navButton('Ekle', 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z', () => {
       window.PikapBurst(add.querySelector('.nav-icon'));
       setTimeout(() => native.requestSongs(), 180); // Baloncuk pencerenin altında kalmadan görünsün.

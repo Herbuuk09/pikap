@@ -131,7 +131,7 @@ const port = 5299;
     assert.equal(await page.locator('.mobile-nav .bubble').count(), 1);
     assert.equal(await page.locator('.playlist .bubble').count(), 1);
     await page.locator('.mobile-nav button', { hasText: 'Kitaplığın' }).tap();
-    assert.ok(await page.evaluate(() => document.querySelector('.mobile-nav .active .bubble').getAnimations().length > 0), 'baloncuk kayar');
+    assert.deepEqual(await page.evaluate(() => ['.mobile-nav .active .bubble', '.tab-chip.active .bubble'].map(s => document.querySelector(s).getAnimations().length)), [1, 0], 'alttaki baloncuk kayar, listedeki yerinde durur');
     await settle();
     assert.ok(await page.evaluate(() => { const [a, b] = ['.bubble', ''].map(s => document.querySelector(`.mobile-nav .active .nav-icon ${s}`.trim()).getBoundingClientRect()); return Math.abs(a.x - b.x) < 1 && Math.abs(a.width - b.width) < 1; }), 'baloncuk yerine oturur');
     await nav('Ana Sayfa');
@@ -189,6 +189,8 @@ const port = 5299;
 
     // Aramadan çalınca sıra bütün parçalardır
     await nav('Ara');
+    assert.notEqual(await page.evaluate(() => document.activeElement.id), 'searchInput', 'klavye kendiliğinden açılmaz');
+    await page.tap('#searchInput');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'searchInput');
     await page.fill('#searchInput', 'sesi 2');
     await page.waitForFunction(() => document.querySelectorAll('.track-row').length === 1);

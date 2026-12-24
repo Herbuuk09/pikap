@@ -18,11 +18,7 @@
     const place = { id, x: box.left - frame.left + container.scrollLeft, y: box.top - frame.top + container.scrollTop, width: box.width, height: box.height };
     const from = last.get(key);
     last.set(key, place);
-    if (from?.id === id || still.matches) return;
-    if (!from) {
-      bubble.animate([{ transform: 'scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' });
-      return;
-    }
+    if (!from || from.id === id || still.matches) return; // Sayfa yeni açıldıysa baloncuk yerinde durur.
     const at = (x, y, width, height) => ({ left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, right: 'auto', bottom: 'auto' });
     const x = from.x - place.x, y = from.y - place.y;
     // Yolun ortasında iki ucu birden kaplayacak kadar uzar, sonra hedefte toparlanır.
