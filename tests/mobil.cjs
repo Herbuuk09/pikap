@@ -166,7 +166,7 @@ const port = 5299;
     assert.equal(await playerOpen(), false, 'karttaki oynat düğmesi oynatıcıyı açmaz');
     // Şeritte başka parça varken de yalnızca karttaki parçayı çalar
     await page.locator('.last-play').tap();
-    await page.waitForFunction(() => document.getElementById('audio').paused);
+    await page.waitForFunction(() => document.getElementById('audio').paused && !document.querySelector('.last-card.playing')); // Duraklatma arayüze de yansısın
     await page.evaluate(() => PikapPlayer.next());
     assert.notEqual(await title(), await card());
     await page.locator('.last-play').tap();
@@ -260,6 +260,8 @@ const port = 5299;
     await page.reload();
     await page.waitForFunction(total => document.querySelectorAll('.track-row').length === total, count - 1);
     await page.waitForFunction(() => document.getElementById('audio').currentTime >= 8);
+    const ring = await page.locator('.last-ring-fill').evaluate(node => parseFloat(node.style.strokeDasharray));
+    assert.ok(ring >= 40 && ring < 60, `halka kalınan yeri gösterir: ${ring}`); // 20 saniyenin 8'i
     assert.equal(await card(), lastTitle, 'yeniden açılınca son dinlenen parça kaldığı yerden bekler');
     assert.equal(await page.evaluate(() => document.getElementById('audio').paused), true);
     assert.match(await heading(), / irem <b>!$/);

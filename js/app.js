@@ -837,7 +837,7 @@
 
   const homeTop = document.createElement('div');
   homeTop.className = 'home-top';
-  homeTop.innerHTML = `<div class="last-card"><div class="disc"></div><div class="last-info"><small></small><b></b><span></span><div class="last-bar"><i></i></div></div><button class="last-play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"></svg></button></div>
+  homeTop.innerHTML = `<div class="last-card"><div class="disc"></div><div class="last-info"><small></small><b></b><span></span></div><button class="last-play"><svg class="last-ring" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26"/><circle class="last-ring-fill" cx="29" cy="29" r="26" pathLength="100"/></svg><svg class="last-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"></svg></button></div>
     <section><h2>Son çalınanlar</h2><div class="shelf"></div></section><h2>Tüm parçalar</h2>`;
   const lastCard = homeTop.querySelector('.last-card');
   const shelf = homeTop.querySelector('.shelf');
@@ -864,7 +864,10 @@
     const track = getTrackById(homeTrackId);
     if (!track) return;
     const time = track.id === currentTrackId ? pendingSeek || audio.currentTime : resumeTime(track);
-    lastCard.querySelector('i').style.width = `${track.duration ? Math.min(time / track.duration, 1) * 100 : 0}%`;
+    const percent = track.duration ? Math.min(time / track.duration, 1) * 100 : 0;
+    const ring = lastCard.querySelector('.last-ring-fill');
+    ring.style.strokeDasharray = `${percent} 100`;
+    ring.style.opacity = percent ? 1 : 0; // Sıfırken yuvarlak uç nokta gibi görünmesin.
   }
   function renderHome() {
     if (!tracks.length) return;
@@ -877,7 +880,7 @@
     lastCard.querySelector('small').textContent = playing ? 'Şimdi çalıyor' : recent.length ? 'Son dinlediğin' : 'Dinlemeye başla';
     lastCard.querySelector('b').textContent = track.title;
     lastCard.querySelector('span').textContent = track.artist;
-    lastCard.querySelector('svg').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+    lastCard.querySelector('.last-icon').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
     lastCard.querySelector('button').setAttribute('aria-label', playing ? 'Duraklat' : 'Devam et');
     renderHomeProgress();
 

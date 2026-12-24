@@ -141,8 +141,11 @@ button.avatar:active { background: var(--surface-3); }
 .last-info b { font-size: 18px; font-weight: 700; margin: 3px 0 1px; }
 .last-bar { height: 4px; margin-top: 12px; border-radius: 4px; background: rgba(255,236,204,.12); overflow: hidden; }
 .last-bar i { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--brass); }
-.last-play { width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(201,152,46,.22); box-shadow: inset 0 0 0 1px rgba(201,152,46,.45); color: var(--brass); }
-.last-play:active { background: rgba(201,152,46,.42); }
+.last-play { position: relative; width: 58px; height: 58px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--brass); }
+/* Halka, parçanın neresinde kalındığını gösterir. */
+.last-ring { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: rgba(255,236,204,.12); stroke-width: 4; }
+.last-ring-fill { stroke: var(--brass); stroke-linecap: round; }
+.last-play:active { background: rgba(201,152,46,.2); }
 .shelf { display: flex; gap: 14px; margin: 0 -10px; padding: 0 18px 8px; overflow-x: auto; overscroll-behavior-x: contain; }
 .shelf button { width: 104px; flex-shrink: 0; padding: 0; background: none; border: 0; color: var(--text); font: inherit; }
 .shelf b { font-size: 14px; margin-top: 9px; }
