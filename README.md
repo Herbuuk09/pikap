@@ -1,0 +1,38 @@
+# Pikap
+
+Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir Android uygulaması. Android 8 ve üzerinde çalışır, internet izni yoktur.
+
+## İndirme ve güncelleme
+
+[**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Güncellemek için uygulamada sağ üstteki **Hesap > Güncellemeyi indir** düğmesine basıp inen dosyayı eskisinin üzerine kurun; şarkılar ve ayarlar kalır.
+
+## Bilgisayarda çalıştırma
+
+**Mobil Onizleme.bat** dosyasına çift tıklayın veya `npm start` çalıştırın. Uygulama telefon görünümünde açılır; `js/`, `css/` veya `mobil/web/` içinde bir dosya kaydedildiğinde kendini yeniler. Windows Müzik klasöründeki şarkıları, klasör boşsa deneme seslerini kullanır. Node.js dışında kurulum gerektirmez.
+
+Claude içinde yan panelde açmak için `.claude/launch.json` içindeki `pikap` yapılandırması kullanılır.
+
+## Telefona kurma
+
+**Mobil APK Olustur.bat** `mobil/Pikap.apk` dosyasını üretir; USB hata ayıklaması açık bir telefon bağlıysa yükler. Yalnızca derlemek için `npm run apk`. Yeni sürüm yayınlamadan önce `package.json` içindeki `version` artırılır; APK, GitHub sürümüne `Pikap.apk` adıyla eklenir.
+
+Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools/36.0.0` ve `platforms/android-35` gerekir.
+
+`mobil/imza/` APK imzasını tutar. Kaybolursa yeni sürüm eskisinin üzerine kurulamaz; yedekleyin ve paylaşmayın.
+
+## Dosyalar
+
+- `muzik-calar-duzeltilmis (1).html`: arayüzün ana HTML dosyası. Dosya listesi `mobil/sayfa.cjs` içindedir.
+- `css/styles.css`: ana görünüm. `mobil/web/mobile.css`: telefon düzeni.
+- `js/app.js`: kütüphane, gruplar, seçim, oynatma ve istatistikler.
+- `js/account.js`: ana sayfadaki selamlama ve hesap penceresi (ad yalnızca telefonda saklanır).
+- `js/bubble.js`: seçili öğenin arkasında kayan altın baloncuk. `css/inter.css`: gömülü Inter yazı tipi.
+- `js/storage.js`, `js/track-model.js`: kayıt ve parça modeli.
+- `mobil/web/mobile.js`: telefon katmanı; şarkı listesi, seçici, sayfalar ve Android bağlantısı.
+- `mobil/android/`: Android penceresi, arka planda çalma, bildirim ve kulaklık kontrolleri.
+
+Eklenen şarkılar telefondaki `Music/Pikap` klasörüne kopyalanır ve oradan çalınır. Klasör uygulama ilk açıldığında (Android 10 ve öncesinde ilk şarkı eklenirken) oluşur. Listeden kaldırmak kopyayı siler, özgün dosyaya dokunmaz. Bilgisayardaki önizleme dosya kopyalamaz.
+
+## Kontrol
+
+`npm install`, ardından `npm test`: veri modelini ve telefon arayüzünü kurulu Microsoft Edge ile dener.

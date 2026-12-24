@@ -1,0 +1,15 @@
+{
+  "name": "pikap",
+  "productName": "Pikap",
+  "version": "1.1.0",
+  "description": "Telefon için yerel müzik çalar",
+  "private": true,
+  "scripts": {
+    "start": "node mobil/onizleme.cjs",
+    "apk": "node mobil/derle.cjs",
+    "test": "node --test tests/track-model.cjs && node tests/mobil.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.0"
+  }
+}

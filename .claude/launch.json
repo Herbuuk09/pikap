@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pikap",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["mobil/onizleme.cjs", "--sessiz", "--port=5211"],
+      "port": 5211
+    }
+  ]
+}

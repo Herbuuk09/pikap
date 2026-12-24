@@ -1,0 +1,7 @@
+node_modules/
+*.log
+mobil/.gecici/
+mobil/imza/
+mobil/*.apk
+eklenecekler.txt
+README-masaustu-eski.md

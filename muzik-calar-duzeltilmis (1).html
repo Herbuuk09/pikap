@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pikap</title>
+<meta name="theme-color" content="#16130f">
+<link rel="stylesheet" href="css/inter.css">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/mobile.css">
+<script src="js/storage.js" defer></script>
+<script src="js/bubble.js" defer></script>
+<script src="js/account.js" defer></script>
+<script src="js/mobile.js" defer></script>
+<script src="js/track-model.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<div class="app">
+  <div class="top">
+    <div class="deck" id="deck">
+      <button class="player-close" id="playerClose" aria-label="Ana sayfaya dön" title="Ana sayfa">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+      </button>
+      <div class="platter-wrap">
+        <!-- Pikap gövdesi: plağın çevresinde ince bir kenar bırakır, sağ üste uzanır, kol ucundaki yuvaya bağlanır. Koordinatlar plakla aynı (220x220). -->
+        <svg class="plinth" viewBox="0 0 220 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="bodyGrad" x1="1" y1="0" x2=".35" y2=".8">
+              <stop offset="0" stop-color="#322a22"/><stop offset="1" stop-color="#211b15"/>
+            </linearGradient>
+          </defs>
+          <path d="M67.7-.2C101-13 152-31 206-32C222-32 231-31 239-29C247-27 250-20 250-10C250 45 234 127 215.1 163.6A118 118 0 1 1 67.7-.2Z" fill="url(#bodyGrad)" stroke="#ffeccc" stroke-opacity=".16"/>
+          <circle cx="232" cy="-8" r="12" fill="#14110d" stroke="#ffeccc" stroke-opacity=".2"/>
+          <circle cx="232" cy="-8" r="8" fill="none" stroke="#c9982e" stroke-opacity=".6"/>
+        </svg>
+        <div class="platter" id="platter">
+          <div class="label" id="label">
+            <svg viewBox="0 0 84 84">
+              <defs>
+                <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#dba63c"/>
+                  <stop offset="100%" stop-color="#a87f27"/>
+                </linearGradient>
+                <path id="labelArc" d="M 8,45 A 34,34 0 0 1 76,45" fill="none"/>
+              </defs>
+              <circle cx="42" cy="42" r="41" fill="url(#brassGrad)"/>
+              <text class="label-text" font-size="8">
+                <textPath id="labelTextPath" href="#labelArc" startOffset="50%" text-anchor="middle">Bir parça seçin</textPath>
+              </text>
+              <circle cx="42" cy="42" r="3" fill="#0a0805"/>
+            </svg>
+          </div>
+        </div>
+        <div class="tonearm" id="tonearm">
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <circle cx="84" cy="6" r="5" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1"/>
+            <line x1="84" y1="6" x2="18" y2="72" stroke="var(--text-dim)" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="18" cy="72" r="3.5" fill="var(--brass)"/>
+          </svg>
+        </div>
+      </div>
+
+      <p class="track-title" id="trackTitle">Çalınmıyor</p>
+      <p class="track-sub" id="trackSub">Ekle düğmesiyle şarkı ekleyin</p>
+
+      <div class="controls">
+        <button class="ctrl-btn small-btn" id="shuffleBtn" title="Karıştır">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="prevBtn" disabled title="Önceki">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="ctrl-btn play-btn" id="playBtn" disabled title="Çal/Duraklat">
+          <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="nextBtn" disabled title="Sonraki">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+        </button>
+        <button class="ctrl-btn small-btn" id="repeatBtn" title="Tekrarla (kapalı)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+          <span class="repeat-badge" id="repeatBadge"></span>
+        </button>
+      </div>
+
+      <div class="seek-row">
+        <span id="curTime">0:00</span>
+        <input type="range" id="seek" aria-label="Çalma konumu" step="0.1" min="0" max="100" value="0" disabled>
+        <span id="durTime">0:00</span>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="side-head">
+        <div class="side-head-left">
+          <h1 id="viewTitle">Ana Sayfa</h1>
+          <button class="icon-btn" id="statsBtn" title="İstatistikler">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M5 9.2h3V19H5V9.2zm6-4.4h3V19h-3V4.8zM17 13h3v6h-3v-6z"/></svg>
+          </button>
+        </div>
+        <button class="avatar" id="accountBtn" aria-label="Hesap"></button>
+      </div>
+      <div class="search-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z"/></svg>
+        <input type="text" id="searchInput" aria-label="Parça ara" placeholder="Parça ara...">
+      </div>
+
+      <div class="selection-bar" id="selectionBar">
+        <span id="selectionText">0 parça seçildi</span>
+        <button id="clearSelectionBtn">Seçimi temizle</button>
+        <button class="primary" id="selectionCreateGroupBtn">Seçilenlerden grup oluştur</button>
+      </div>
+      <div class="group-add-bar" id="groupAddBar">
+        <span>Bu gruba mevcut parçaları ekleyin</span>
+        <button class="primary" id="groupAddTracksBtn">Mevcut parçaları ekleyin</button>
+      </div>
+
+      <div class="tabs-row" id="tabsRow">
+        <button class="tab-chip active" data-id="all">Tümü</button>
+        <button class="tab-chip add-chip" id="addPlaylistBtn">+ Yeni liste</button>
+      </div>
+
+      <p class="persist-note" id="persistNote" role="status"></p>
+
+      <div class="playlist" id="playlist">
+        <div class="empty-state" id="emptyState">Henüz parça yok.<br>Alttaki Ekle düğmesiyle telefonunuzdaki şarkıları ekleyin.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+</body>
+</html>
