@@ -13,7 +13,8 @@
 body { --dock: 92px; }
 body.has-track:not(.player-open) { --dock: 164px; }
 html, body { height: 100%; min-height: 0; overflow: hidden; }
-* { -webkit-tap-highlight-color: transparent; }
+* { -webkit-tap-highlight-color: transparent; scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
 body { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; background: var(--ambient); }
 button { touch-action: manipulation; }
 
@@ -39,7 +40,7 @@ body:not([data-view="home"]) #accountBtn { display: none; }
   display: grid; place-items: center; background: none; border: 0; border-radius: 50%; color: var(--text);
 }
 .player-close:active { background: var(--surface-3); }
-.deck { justify-content: safe center; overflow: hidden auto; scrollbar-width: none; padding: 60px 28px calc(var(--dock) + 12px); }
+.deck { justify-content: safe center; overflow: hidden auto; padding: 60px 28px calc(var(--dock) + 12px); }
 /* Gövde plağın çevresinden 8px, üstünden ve sağından 30px taşar. */
 .platter-wrap { zoom: 1.2; margin: 32px 0; }
 .plinth { position: absolute; inset: 0; width: 220px; height: 220px; overflow: visible; filter: drop-shadow(0 12px 16px rgba(0,0,0,.5)); }
@@ -142,8 +143,7 @@ button.avatar:active { background: var(--surface-3); }
 .last-bar i { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--brass); }
 .last-play { width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(201,152,46,.22); box-shadow: inset 0 0 0 1px rgba(201,152,46,.45); color: var(--brass); }
 .last-play:active { background: rgba(201,152,46,.42); }
-.shelf { display: flex; gap: 14px; margin: 0 -10px; padding: 0 18px 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.shelf::-webkit-scrollbar { display: none; }
+.shelf { display: flex; gap: 14px; margin: 0 -10px; padding: 0 18px 8px; overflow-x: auto; overscroll-behavior-x: contain; }
 .shelf button { width: 104px; flex-shrink: 0; padding: 0; background: none; border: 0; color: var(--text); font: inherit; }
 .shelf b { font-size: 14px; margin-top: 9px; }
 

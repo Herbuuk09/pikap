@@ -907,9 +907,10 @@
     if (audio.paused) playAudio();
   }
   lastCard.addEventListener('click', event => {
-    if (event.target.closest('.last-play') && isPlaying && homeTrackId === currentTrackId) { audio.pause(); return; }
+    const onButton = Boolean(event.target.closest('.last-play')); // Çalmaya başlayınca simge değişir; önceden bakılır.
+    if (onButton && isPlaying && homeTrackId === currentTrackId) { audio.pause(); return; }
     resumeLast();
-    if (!event.target.closest('.last-play')) library.openPlayer();
+    if (!onButton) library.openPlayer();
   });
 
   // ---------- Şarkı ekleme ----------
