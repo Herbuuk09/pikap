@@ -29,6 +29,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
 
 import java.io.File;
 import java.io.IOException;
@@ -45,20 +46,19 @@ import org.json.JSONObject;
 
 /** Arayüzü WebView içinde açar ve telefona özgü işleri sağlar. */
 public class MainActivity extends Activity {
-    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2, REQUEST_INSTALL = 3;
+    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2;
+    static final int REQUEST_INSTALL = 3;
     private static final String STORAGE = "com.android.externalstorage.documents";
     static MainActivity current;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    final Handler main = new Handler(Looper.getMainLooper());
     /** Eklenen şarkıların kopyalandığı, dosya yöneticisinde görünen klasör. */
     @SuppressWarnings("deprecation")
     private final File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Pikap");
     private final ExecutorService copier = Executors.newSingleThreadExecutor();
     private WebView web;
-    private boolean pageReady;
-    private boolean updating;
+    boolean pageReady;
+    private final Updater updater = new Updater(this);
     private final List<String> waiting = new ArrayList<>(); // Sayfa açılırken gelen çağrılar
-    private String newVersion;           // Sayfa hazır olunca sorulacak sürüm
-    private static String askedVersion;  // Uygulama kapanana kadar aynı sürüm yeniden sorulmaz
 
     @Override
     protected void onCreate(Bundle state) {
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
                 pageReady = true;
                 waiting.forEach(MainActivity.this::js);
                 waiting.clear();
-                offerUpdate();
+                updater.offer();
             }
 
             @Override
@@ -109,84 +109,28 @@ public class MainActivity extends Activity {
             });
         }
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        }
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    /** Uygulamaya her girişte arka planda yeni sürüme bakar. İnternet yoksa sessizce geçer. */
     @Override
     protected void onStart() {
         super.onStart();
-        checkUpdate(false);
+        updater.check(false);
     }
 
-    /** report: sonucu Hesap penceresine de bildirir. */
-    private void checkUpdate(boolean report) {
-        String installed = installedVersion();
-        new Thread(() -> {
-            try {
-                String version = Updates.newerThan(installed);
-                main.post(() -> {
-                    newVersion = version;
-                    if (report) {
-                        askedVersion = null;
-                        js("PikapMobile.updateChecked(" + (version == null) + ")");
-                    }
-                    offerUpdate();
-                });
-            } catch (IOException | RuntimeException error) {
-                android.util.Log.i("Pikap", "Güncelleme kontrol edilemedi: " + error);
-                if (report) main.post(() -> js("PikapMobile.updateChecked(null)"));
-            }
-        }).start();
-    }
-
-    /** Yeni sürümü indirip kurulum ekranını açar; gerekiyorsa önce Android'in kurulum iznini ister. */
-    private void startUpdate() {
-        String version = newVersion;
-        if (updating || version == null) return;
-        if (!getPackageManager().canRequestPackageInstalls()) {
-            updateState("permission", "");
-            try {
-                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", getPackageName(), null)), REQUEST_INSTALL);
-            } catch (ActivityNotFoundException error) {
-                updateState("failed", "Kurulum izni ekranı açılamadı.");
-            }
-            return;
-        }
-        updating = true;
-        new Thread(() -> {
-            String state = "confirm", detail = "";
-            try {
-                Installer.install(getApplicationContext(), version, percent -> main.post(() -> updateState("progress", String.valueOf(percent))));
-            } catch (IOException | RuntimeException error) {
-                android.util.Log.e("Pikap", "Güncelleme indirilemedi", error);
-                state = "failed";
-                detail = "Güncelleme indirilemedi. İnternet bağlantını kontrol et.";
-            }
-            String finalState = state, finalDetail = detail;
-            main.post(() -> {
-                updating = false;
-                updateState(finalState, finalDetail);
-            });
-        }).start();
-    }
-
-    void updateState(String state, String detail) {
-        js("PikapMobile.updateState('" + state + "'," + JSONObject.quote(detail) + ")");
-    }
-
-    private void offerUpdate() {
-        if (web == null || !pageReady || newVersion == null || newVersion.equals(askedVersion)) return;
-        askedVersion = newVersion;
-        js("PikapMobile.updateAvailable(" + JSONObject.quote(newVersion) + ")");
-    }
-
-    private String installedVersion() {
+    String installedVersion() {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException error) {
             throw new IllegalStateException(error);
         }
+    }
+
+    Updater updater() {
+        return updater;
     }
 
     void js(String code) {
@@ -199,9 +143,18 @@ public class MainActivity extends Activity {
         if (current != null && current.pageReady) current.js("PikapMobile.command('" + name + "'," + value + ")");
     }
 
+    /** Android 12 ve öncesi. Sonrasında geri hareketi onCreate'te kaydedilen işlevle gelir. */
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        goBack();
+    }
+
+    private void goBack() {
+        if (!pageReady) {
+            moveTaskToBack(true);
+            return;
+        }
         web.evaluateJavascript("PikapMobile.back()", handled -> {
             if (!"true".equals(handled)) moveTaskToBack(true);
         });
@@ -275,8 +228,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         if (request == REQUEST_INSTALL) {
-            if (getPackageManager().canRequestPackageInstalls()) startUpdate();
-            else updateState("failed", "Kurulum için izin verilmedi.");
+            updater.onPermissionResult();
         } else if (request == REQUEST_SONGS && result == RESULT_OK && data != null) {
             List<Uri> chosen = new ArrayList<>();
             ClipData clip = data.getClipData();
@@ -385,24 +337,23 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void checkForUpdate() {
-            main.post(() -> checkUpdate(true));
+            main.post(() -> updater.check(true));
         }
 
         @JavascriptInterface
         public void startUpdate() {
-            main.post(MainActivity.this::startUpdate);
+            main.post(updater::start);
         }
 
-        /** En son APK'yı tarayıcıda indirir; uygulama içi kurulum olmazsa kullanılır. */
         @JavascriptInterface
         public void openUpdate() {
-            main.post(() -> {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK)));
-                } catch (ActivityNotFoundException error) {
-                    android.util.Log.e("Pikap", "Tarayıcı bulunamadı", error);
-                }
-            });
+            main.post(updater::openBrowser);
+        }
+
+        /** Play Store sürümünde false: güncelleme düğmesi gösterilmez. */
+        @JavascriptInterface
+        public boolean selfUpdates() {
+            return Updater.ENABLED;
         }
 
         @JavascriptInterface

@@ -40,6 +40,11 @@
     overlay.onclick = event => { if (event.target === overlay) close(); };
     overlay.querySelector('.stats-close').onclick = close;
     overlay.querySelector('.modal-btn-secondary').onclick = () => { close(); document.getElementById('statsBtn').click(); };
+    if (!window.PikapNative.selfUpdates()) { // Play Store sürümü: yalnızca sürüm yazar.
+      const button = overlay.querySelector('.account-update');
+      button.disabled = true;
+      button.replaceChildren(document.createElement('span'));
+    }
     overlay.querySelector('.account-update span').textContent = `Yüklü sürüm: ${window.PikapNative.version()}`;
     overlay.querySelector('.account-update').onclick = () => {
       overlay.querySelector('.account-update span').textContent = 'Kontrol ediliyor…';

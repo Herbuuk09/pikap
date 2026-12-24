@@ -26,6 +26,11 @@ const port = 5299;
     const nav = name => page.locator('.mobile-nav button', { hasText: name }).tap();
     const playerOpen = () => page.evaluate(() => document.body.classList.contains('player-open'));
     const isPlayingRow = index => page.waitForFunction(i => document.querySelectorAll('.track-row')[i].classList.contains('playing') && !document.getElementById('audio').paused, index);
+    // Play Store sürümü güncelleme düğmesi göstermez, yalnızca sürümü yazar
+    await page.goto(`http://localhost:${port}/uygulama.html?magaza`);
+    await page.tap('#accountBtn');
+    assert.equal(await page.locator('.account-update').isDisabled(), true);
+    assert.equal((await page.locator('.account-update').innerText()).trim(), 'Yüklü sürüm: önizleme');
     await page.goto(`http://localhost:${port}/uygulama.html`);
 
     await page.waitForSelector('.mobile-nav');

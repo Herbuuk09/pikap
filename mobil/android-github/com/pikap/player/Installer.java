@@ -53,6 +53,6 @@ public class Installer extends BroadcastReceiver {
             return;
         }
         android.util.Log.w("Pikap", "Kurulum tamamlanmadı: " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-        activity.updateState("failed", status == PackageInstaller.STATUS_FAILURE_ABORTED ? "Kurulum iptal edildi." : "Android güncellemeyi kuramadı.");
+        activity.updater().state("failed", status == PackageInstaller.STATUS_FAILURE_ABORTED ? "Kurulum iptal edildi." : "Android güncellemeyi kuramadı.");
     }
 }

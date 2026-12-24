@@ -16,6 +16,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 self.addEventListener('message', event => { if (event.data === 'etkinlestir') self.skipWaiting(); });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
+  if (new URL(event.request.url).pathname.endsWith('/gizlilik.html')) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     return await cache.match(event.request.mode === 'navigate' ? 'index.html' : event.request) || fetch(event.request);

@@ -1,7 +1,8 @@
 node_modules/
 *.log
-mobil/.gecici/
+mobil/.gecici*/
 mobil/imza/
 mobil/*.apk
+mobil/*.aab
 eklenecekler.txt
 README-masaustu-eski.md

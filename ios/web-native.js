@@ -157,6 +157,7 @@
     },
     openSettings() {},
     version: () => VERSION,
+    selfUpdates: () => true,
     openUpdate: () => location.reload(),
     async checkForUpdate() {
       try {

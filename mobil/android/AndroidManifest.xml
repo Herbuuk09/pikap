@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pikap.player">
-    <!-- Yalnızca GitHub'dan yeni sürüme bakmak ve indirip kurmak için (Updates.java, Installer.java). -->
+    <!-- github: Play Store sürümünde derle.cjs bu bölümleri çıkarır. Yalnızca yeni sürüme bakıp kurmak içindir. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- /github -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
@@ -15,6 +16,7 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Pikap"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true">
         <activity
             android:name=".MainActivity"
@@ -27,7 +29,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- github -->
         <receiver android:name=".Installer" android:exported="false" />
+        <!-- /github -->
         <service
             android:name=".PlayerService"
             android:exported="false"

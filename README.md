@@ -22,9 +22,13 @@ Claude içinde yan panelde açmak için `.claude/launch.json` içindeki `pikap` 
 
 **Mobil APK Olustur.bat** `mobil/Pikap.apk` dosyasını üretir; USB hata ayıklaması açık bir telefon bağlıysa yükler. Yalnızca derlemek için `npm run apk`. Yeni sürüm yayınlamadan önce `package.json` içindeki `version` artırılır; APK, GitHub sürümüne `Pikap.apk` adıyla eklenir.
 
-Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools/36.0.0` ve `platforms/android-35` gerekir.
+Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools/36.0.0` ve `platforms/android-36` gerekir.
 
 `mobil/imza/` APK imzasını tutar. Kaybolursa yeni sürüm eskisinin üzerine kurulamaz; yedekleyin ve paylaşmayın.
+
+## Play Store
+
+`npm run play`, `mobil/Pikap.aab` dosyasını üretir. Bu sürümde internet ve kurulum izni yoktur, uygulama kendini güncellemez. `C:\Android\Sdk` içinde `bundletool-all-1.18.3.jar` da gerekir. Yükleme anahtarı `mobil/imza/` içindedir. Mağaza metinleri ve görselleri `magaza/` klasöründedir; gizlilik politikası `ios/gizlilik.html` dosyasından üretilir.
 
 ## Dosyalar
 
@@ -36,6 +40,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 - `js/storage.js`, `js/track-model.js`: kayıt ve parça modeli.
 - `mobil/web/mobile.js`: telefon katmanı; şarkı listesi, seçici, sayfalar ve Android bağlantısı.
 - `mobil/android/`: Android penceresi, arka planda çalma, bildirim ve kulaklık kontrolleri.
+- `mobil/android-github/`: yalnızca GitHub sürümündeki güncelleme. `mobil/android-play/`: Play Store sürümündeki boş karşılığı.
 
 **Ekle**, Android'in dosya ekranını `Music/Pikap` klasöründe açar. Başka klasörden seçilen şarkılar bu klasöre kopyalanır; hepsi buradan çalınır. Klasör uygulama ilk açıldığında (Android 10 ve öncesinde ilk şarkı eklenirken) oluşur. Listeden kaldırmak, klasördeki dosyayı da siler. Bilgisayardaki önizleme dosya kopyalamaz.
 

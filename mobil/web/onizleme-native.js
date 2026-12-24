@@ -14,6 +14,7 @@ window.PikapNative = {
   removeSong: () => true,
   openSettings() {},
   version: () => 'önizleme',
+  selfUpdates: () => !location.search.includes('magaza'),
   checkForUpdate: () => setTimeout(() => window.PikapMobile.updateChecked(true), 300),
   startUpdate() {
     let percent = 0;

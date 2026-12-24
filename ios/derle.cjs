@@ -34,6 +34,7 @@ function build(out, version = require('../package.json').version) {
   const hash = crypto.createHash('sha256');
   Object.entries(site).forEach(([name, content]) => hash.update(name).update(content));
   site['sw.js'] = read('ios/sw.js').replaceAll('__OZET__', hash.digest('hex').slice(0, 12)).replace('__DOSYALAR__', JSON.stringify(Object.keys(site)));
+  site['gizlilik.html'] = read('ios/gizlilik.html'); // Uygulamanın parçası değildir; önbelleğe girmez.
   site['surum.json'] = JSON.stringify({ version });
   site['.nojekyll'] = '';
   for (const [name, content] of Object.entries(site)) {
