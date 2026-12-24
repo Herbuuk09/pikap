@@ -111,6 +111,12 @@ button.avatar:active { background: var(--surface-3); }
 .account-update { width: 100%; margin-top: 14px; padding: 10px 0 0; background: none; border: 0; border-top: 1px solid var(--glass-line); color: var(--brass); font: 600 15px var(--font); min-height: 52px; }
 .account-update span { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
 
+/* Güncelleme penceresi */
+.update-card .last-bar { height: 6px; margin: -6px 0 18px; }
+.update-card :is(.last-bar, .update-browser)[hidden] { display: none; }
+.update-card .modal-btn:disabled { opacity: .5; }
+.update-browser { width: 100%; min-height: 44px; margin-top: 8px; background: none; border: 0; color: var(--brass); font: 500 14px var(--font); }
+
 /* Son dinlenen ve son çalınanlar */
 .home-top { padding: 4px 0 0; }
 .home-top h2 { margin: 22px 8px 10px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
@@ -161,8 +167,6 @@ button.avatar:active { background: var(--surface-3); }
 .stat-tile-sub { font-size: 12px; }
 .range-chip { font-size: 13px; min-height: 40px; }
 .song-picker { display: flex; flex-direction: column; }
-.song-picker .group-track-list { flex: 1; min-height: 0; margin-bottom: 8px; }
-.song-picker > .popover-item { border-bottom: 1px solid var(--line); margin-top: 6px; flex-shrink: 0; }
 
 /* Cam yüzeyler. Bulanıklık yalnızca üstte duran panellerde: telefonu yormaz. */
 .now-bar, .mobile-nav, .popover, .modal-card {

@@ -680,7 +680,7 @@
       remove.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
       remove.onclick = (e) => {
         e.stopPropagation();
-        showConfirmModal(`"${t.title}" listeden kaldırılsın mı? Pikap klasöründeki kopyası da silinir.`, () => removeTrack(t.id));
+        showConfirmModal(`"${t.title}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.`, () => removeTrack(t.id));
       };
       actions.appendChild(remove);
 

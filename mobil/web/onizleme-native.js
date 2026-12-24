@@ -1,7 +1,7 @@
 // Yalnızca bilgisayardaki önizlemede kullanılır; APK'ya girmez. MainActivity.Bridge'in yerini tutar.
 window.PikapNative = {
   songUrl: path => path,
-  requestSongs: () => fetch('/sarkilar').then(response => response.json()).then(songs => window.PikapMobile.songs(songs)),
+  requestSongs: () => fetch('/sarkilar').then(response => response.json()).then(showFiles),
   exists: paths => {
     const request = new XMLHttpRequest();
     request.open('GET', '/sarkilar', false);
@@ -14,7 +14,39 @@ window.PikapNative = {
   removeSong: () => true,
   openSettings() {},
   version: () => 'önizleme',
+  checkForUpdate: () => setTimeout(() => window.PikapMobile.updateChecked(true), 300),
+  startUpdate() {
+    let percent = 0;
+    const timer = setInterval(() => {
+      window.PikapMobile.updateState('progress', String(percent += 20));
+      if (percent < 100) return;
+      clearInterval(timer);
+      window.PikapMobile.updateState('failed', 'Önizlemede kurulum yapılmaz.');
+    }, 120);
+  },
   openUpdate() { window.updateOpened = true; },
   state: (...state) => { window.lastNativeState = state; }
 };
+// Android'in dosya ekranının yerine geçer; telefonda bu pencere görünmez.
+function showFiles(songs) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `<div class="modal-card stats-card song-picker"><div class="stats-head"><h2>Music / Pikap</h2><button class="stats-close">✕</button></div>
+    <p class="group-modal-info">Önizleme: telefonda burada Android'in dosya ekranı açılır.</p>
+    <label class="popover-item"><input type="checkbox"><span>Tümünü seç</span></label><div class="group-track-list" style="flex:1;min-height:0"></div><button class="edit-save-btn">Seç</button></div>`;
+  const list = overlay.querySelector('.group-track-list'), all = overlay.querySelector('input');
+  songs.forEach(song => {
+    const row = document.createElement('label'), text = document.createElement('span');
+    row.className = 'popover-item';
+    row.innerHTML = '<input type="checkbox">';
+    text.textContent = song.name;
+    row.append(text);
+    list.append(row);
+  });
+  const boxes = [...list.querySelectorAll('input')];
+  all.onchange = () => boxes.forEach(box => { box.checked = all.checked; });
+  overlay.querySelector('.stats-close').onclick = () => overlay.remove();
+  overlay.querySelector('.edit-save-btn').onclick = () => { overlay.remove(); window.PikapMobile.songs(songs.filter((_, index) => boxes[index].checked)); };
+  document.body.append(overlay);
+}
 new EventSource('/degisiklik').onmessage = () => location.reload();

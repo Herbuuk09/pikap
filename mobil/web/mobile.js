@@ -51,14 +51,14 @@
     async save({ name, size, path }) {
       const copy = await new Promise((resolve, reject) => {
         copies.set(++copyId, { resolve, reject });
-        native.copySong(copyId, path, name);
+        native.copySong(copyId, path, name, size);
       });
       catalog = catalog.filter(song => keyOf(song) !== `${name}::${size}`);
       catalog.push({ name, size, path: copy });
       storageSet(CATALOG, catalog);
       return { path: copy, url: urlOf(copy) };
     },
-    // Listeden çıkarır ve Pikap klasöründeki kopyayı siler. Özgün dosyaya dokunulmaz.
+    // Listeden çıkarır ve Pikap klasöründeki dosyasını siler.
     async remove(fileKey) {
       const song = catalog.find(item => keyOf(item) === fileKey);
       catalog = catalog.filter(item => item !== song);
@@ -67,7 +67,7 @@
     }
   });
 
-  // ---------- Şarkı seçici ----------
+  // ---------- Seçilen şarkılar ----------
   function openSheet(title) {
     const overlay = el('div', 'modal-overlay');
     const card = el('div', 'modal-card stats-card song-picker');
@@ -88,55 +88,52 @@
       const { overlay, card } = openSheet('Müzik izni gerekli');
       const settings = el('button', 'edit-save-btn', 'Ayarları aç');
       settings.onclick = () => { overlay.remove(); native.openSettings(); };
-      card.append(el('p', 'modal-message', 'Telefondaki şarkıları listelemek için müzik ve ses iznini verin.'), settings);
+      card.append(el('p', 'modal-message', 'Pikap klasöründeki şarkıları çalmak için müzik ve ses iznini verin.'), settings);
       return;
     }
-    const known = new Set(catalog.map(keyOf));
-    const ownPaths = new Set(catalog.map(song => song.path));
-    const available = songs.filter(song => !ownPaths.has(song.path) && !known.has(keyOf(song)) && known.add(keyOf(song)));
-    const { overlay, card } = openSheet('Şarkı ekle');
-    if (!available.length) {
-      card.append(el('p', 'modal-message', songs.length ? 'Telefondaki bütün şarkılar zaten ekli.' : 'Telefonda şarkı bulunamadı. Şarkılarınızı Music veya Download klasörüne koyun.'));
-      return;
-    }
-    const chosen = new Set();
-    const search = el('input', 'group-modal-input');
-    search.placeholder = 'Şarkı ara...';
-    search.setAttribute('aria-label', 'Eklenecek şarkı ara');
-    const all = el('label', 'popover-item');
-    const allBox = el('input'); allBox.type = 'checkbox';
-    all.append(allBox, el('span', '', 'Tümünü seç'));
-    const list = el('div', 'group-track-list');
-    const save = el('button', 'edit-save-btn');
-    const rows = available.map(song => {
-      const row = el('label', 'popover-item');
-      const box = el('input'); box.type = 'checkbox';
-      const text = song.artist ? `${song.title || song.name} — ${song.artist}` : song.title || song.name;
-      box.onchange = () => { if (box.checked) chosen.add(song); else chosen.delete(song); refresh(); };
-      row.append(box, el('span', '', text));
-      list.append(row);
-      return { song, row, box, text: text.toLocaleLowerCase('tr') };
-    });
-    const visible = () => rows.filter(item => !item.row.hidden);
-    function refresh() {
-      const shown = visible();
-      allBox.checked = shown.length > 0 && shown.every(item => item.box.checked);
-      save.disabled = !chosen.size;
-      save.textContent = chosen.size ? `${chosen.size} şarkıyı ekle` : 'Şarkı seçin';
-    }
-    allBox.onchange = () => {
-      const checked = allBox.checked;
-      visible().forEach(item => { item.box.checked = checked; if (checked) chosen.add(item.song); else chosen.delete(item.song); });
-      refresh();
-    };
-    search.oninput = () => {
-      const query = search.value.trim().toLocaleLowerCase('tr');
-      rows.forEach(item => { item.row.hidden = !item.text.includes(query); });
-      refresh();
-    };
-    save.onclick = () => { overlay.remove(); ui.go('home'); window.PikapPlayer.addSongs(available.filter(song => chosen.has(song)).map(withTags)); };
-    card.append(search, all, list, save);
-    refresh();
+    if (!songs.length) return;
+    const known = new Set(catalog.map(keyOf)), paths = new Set(catalog.map(song => song.path));
+    const chosen = songs.filter(song => !paths.has(song.path) && !known.has(keyOf(song)) && known.add(keyOf(song)));
+    if (!chosen.length) { openSheet('Zaten ekli').card.append(el('p', 'modal-message', 'Seçtiğin şarkılar listede var.')); return; }
+    ui.go('home');
+    window.PikapPlayer.addSongs(chosen.map(withTags));
+  }
+
+  // ---------- Güncelleme ----------
+  let updateCard = null;
+  function openUpdate(version) {
+    updateCard?.remove();
+    const overlay = updateCard = el('div', 'modal-overlay'), card = el('div', 'modal-card update-card');
+    const later = el('button', 'modal-btn modal-btn-secondary', 'Daha sonra'), start = el('button', 'modal-btn modal-btn-primary', 'Güncelle');
+    const browser = el('button', 'update-browser', 'Tarayıcıda indir'), bar = el('div', 'last-bar'), actions = el('div', 'modal-actions');
+    const message = el('p', 'modal-message', `Pikap ${version} çıktı. Güncellemek ister misin? Şarkıların ve listelerin kalır.`);
+    message.setAttribute('role', 'status');
+    bar.append(el('i'));
+    bar.hidden = browser.hidden = true;
+    later.onclick = () => overlay.remove();
+    overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
+    start.onclick = () => { updateState('progress', '0'); native.startUpdate(); };
+    browser.onclick = () => { overlay.remove(); native.openUpdate(); };
+    actions.append(later, start);
+    card.append(el('h2', 'group-modal-title', 'Yeni sürüm var'), message, bar, actions, browser);
+    overlay.append(card);
+    document.body.append(overlay);
+  }
+  function updateState(state, detail) {
+    if (!updateCard?.isConnected) return;
+    const part = selector => updateCard.querySelector(selector);
+    const start = part('.modal-btn-primary');
+    part('.modal-message').textContent = {
+      progress: `İndiriliyor… %${detail}`,
+      permission: 'Açılan ekranda Pikap için “Bu kaynaktan izin ver”i aç, sonra geri dön. Bu yalnızca bir kez gerekir.',
+      confirm: 'İndi. Açılan pencerede Güncelle\'ye dokun.',
+      failed: detail
+    }[state];
+    part('.last-bar').hidden = state !== 'progress';
+    if (state === 'progress') part('.last-bar i').style.width = `${detail}%`;
+    start.disabled = state === 'progress';
+    start.textContent = state === 'progress' ? 'İndiriliyor' : state === 'failed' ? 'Tekrar dene' : 'Güncelle';
+    part('.update-browser').hidden = state !== 'failed';
   }
 
   // ---------- Sayfalar ve alt çubuk ----------
@@ -270,19 +267,10 @@
       copies.delete(id);
       if (path) resolve(path); else reject(new Error('Şarkı kopyalanamadı.'));
     },
-    updateAvailable(version) {
-      const overlay = el('div', 'modal-overlay'), card = el('div', 'modal-card update-card'), actions = el('div', 'modal-actions');
-      const later = el('button', 'modal-btn modal-btn-secondary', 'Daha sonra');
-      const update = el('button', 'modal-btn modal-btn-primary', 'Güncelle');
-      later.onclick = () => overlay.remove();
-      update.onclick = () => { overlay.remove(); native.openUpdate(); };
-      overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
-      actions.append(later, update);
-      card.append(el('h2', 'group-modal-title', 'Yeni sürüm var'),
-        el('p', 'modal-message', `Pikap ${version} çıktı. Güncellemek ister misin? İnen dosyaya dokunup kur; şarkıların ve listelerin kalır.`), actions);
-      overlay.append(card);
-      document.body.append(overlay);
-    },
+    updateAvailable: openUpdate,
+    updateState,
+    // true: uygulama güncel, null: kontrol edilemedi, false: yeni sürüm var (ayrıca sorulur)
+    updateChecked: current => window.PikapAccount.updateChecked(current),
     command(name, value) {
       const player = window.PikapPlayer;
       ({ toggle: player.togglePlayback, previous: player.previous, next: player.next, seek: () => player.seek(value) })[name]?.();

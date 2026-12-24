@@ -1,5 +1,5 @@
 // Selamlama ve hesap penceresi. Ad yalnızca bu telefonda saklanır; internete bir şey gönderilmez.
-// Güncelleme düğmesi GitHub'daki en son APK'yı tarayıcıda indirir.
+// Güncelleme düğmesi GitHub'daki son sürüme baktırır.
 (() => {
   'use strict';
   const { storageGet, storageSet } = window.PikapStorage;
@@ -31,7 +31,7 @@
       <input class="group-modal-input" type="text" maxlength="20" placeholder="Adın" aria-label="Adın" autocomplete="off">
       <div class="account-stats"><div><b>${trackCount}</b><span>parça</span></div><div><b>${duration(seconds)}</b><span>dinledin</span></div></div>
       <div class="modal-actions"><button type="button" class="modal-btn modal-btn-secondary">İstatistikler</button><button class="modal-btn modal-btn-primary">Kaydet</button></div>
-      <button type="button" class="account-update">Güncellemeyi indir<span></span></button>
+      <button type="button" class="account-update">Güncellemeleri denetle<span></span></button>
     </form>`;
     const close = () => overlay.remove();
     const input = overlay.querySelector('input');
@@ -41,7 +41,10 @@
     overlay.querySelector('.stats-close').onclick = close;
     overlay.querySelector('.modal-btn-secondary').onclick = () => { close(); document.getElementById('statsBtn').click(); };
     overlay.querySelector('.account-update span').textContent = `Yüklü sürüm: ${window.PikapNative.version()}`;
-    overlay.querySelector('.account-update').onclick = () => window.PikapNative.openUpdate();
+    overlay.querySelector('.account-update').onclick = () => {
+      overlay.querySelector('.account-update span').textContent = 'Kontrol ediliyor…';
+      window.PikapNative.checkForUpdate();
+    };
     overlay.querySelector('form').onsubmit = event => {
       event.preventDefault();
       name = input.value.trim().replace(/\s+/g, ' ');
@@ -52,7 +55,13 @@
     document.body.appendChild(overlay);
   }
 
-  window.PikapAccount = Object.freeze({ greeting });
+  function updateChecked(current) {
+    if (current === false) document.querySelector('.account-card')?.parentElement.remove(); // Güncelleme sorusu açılır.
+    const note = document.querySelector('.account-update span');
+    if (note) note.textContent = current ? `Uygulama güncel: ${window.PikapNative.version()}` : 'Kontrol edilemedi. İnternet bağlantını kontrol et.';
+  }
+
+  window.PikapAccount = Object.freeze({ greeting, updateChecked });
   document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('accountBtn').onclick = open;
     const saved = await storageGet('profile');

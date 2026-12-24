@@ -1,10 +1,10 @@
 # Pikap
 
-Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir Android uygulaması. Android 8 ve üzerinde çalışır. Müzik için internet gerekmez; internet izni yalnızca açılışta GitHub'daki son sürüm numarasına bakmak içindir.
+Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir Android uygulaması. Android 8 ve üzerinde çalışır. Müzik için internet gerekmez; internet izni yalnızca GitHub'daki son sürüme bakmak ve onaylarsanız indirip kurmak içindir.
 
 ## İndirme ve güncelleme
 
-[**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Yeni sürüm çıkınca uygulama açılışta sorar. Elle güncellemek için uygulamada sağ üstteki **Hesap > Güncellemeyi indir** düğmesine basıp inen dosyayı eskisinin üzerine kurun; şarkılar ve ayarlar kalır.
+[**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Yeni sürüm çıkınca uygulama açılışta sorar, indirir ve Android'in kurulum penceresini açar; şarkılar ve ayarlar kalır. Elle bakmak için sağ üstteki **Hesap > Güncellemeleri denetle**.
 
 ## Bilgisayarda çalıştırma
 
@@ -31,7 +31,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 - `mobil/web/mobile.js`: telefon katmanı; şarkı listesi, seçici, sayfalar ve Android bağlantısı.
 - `mobil/android/`: Android penceresi, arka planda çalma, bildirim ve kulaklık kontrolleri.
 
-Eklenen şarkılar telefondaki `Music/Pikap` klasörüne kopyalanır ve oradan çalınır. Klasör uygulama ilk açıldığında (Android 10 ve öncesinde ilk şarkı eklenirken) oluşur. Listeden kaldırmak kopyayı siler, özgün dosyaya dokunmaz. Bilgisayardaki önizleme dosya kopyalamaz.
+**Ekle**, Android'in dosya ekranını `Music/Pikap` klasöründe açar. Başka klasörden seçilen şarkılar bu klasöre kopyalanır; hepsi buradan çalınır. Klasör uygulama ilk açıldığında (Android 10 ve öncesinde ilk şarkı eklenirken) oluşur. Listeden kaldırmak, klasördeki dosyayı da siler. Bilgisayardaki önizleme dosya kopyalamaz.
 
 ## Kontrol
 
