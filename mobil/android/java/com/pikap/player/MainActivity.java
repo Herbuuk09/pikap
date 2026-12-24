@@ -44,9 +44,11 @@ public class MainActivity extends Activity {
     /** Eklenen şarkıların kopyalandığı, dosya yöneticisinde görünen klasör. */
     @SuppressWarnings("deprecation")
     private final File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Pikap");
-    private static final String UPDATE_URL = "https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk";
     private final ExecutorService copier = Executors.newSingleThreadExecutor();
     private WebView web;
+    private boolean pageReady;
+    private String newVersion;           // Sayfa hazır olunca sorulacak sürüm
+    private static String askedVersion;  // Uygulama kapanana kadar aynı sürüm yeniden sorulmaz
 
     @Override
     protected void onCreate(Bundle state) {
@@ -63,12 +65,19 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true); // Şarkılar Music/Pikap klasöründen çalınır.
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportZoom(false);
+        settings.setBlockNetworkLoads(true); // Sayfa internete çıkmaz; izin yalnızca güncelleme kontrolü içindir.
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.addJavascriptInterface(new Bridge(), "PikapNative");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true; // Yalnızca uygulamanın kendi sayfası açılır.
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                offerUpdate();
             }
 
             @Override
@@ -89,6 +98,38 @@ public class MainActivity extends Activity {
         }
         setContentView(root);
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    /** Uygulamaya her girişte arka planda yeni sürüme bakar. İnternet yoksa sessizce geçer. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        String installed = installedVersion();
+        new Thread(() -> {
+            try {
+                String version = Updates.newerThan(installed);
+                main.post(() -> {
+                    newVersion = version;
+                    offerUpdate();
+                });
+            } catch (IOException | RuntimeException error) {
+                android.util.Log.i("Pikap", "Güncelleme kontrol edilemedi: " + error);
+            }
+        }).start();
+    }
+
+    private void offerUpdate() {
+        if (web == null || !pageReady || newVersion == null || newVersion.equals(askedVersion)) return;
+        askedVersion = newVersion;
+        js("PikapMobile.updateAvailable(" + JSONObject.quote(newVersion) + ")");
+    }
+
+    private String installedVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException error) {
+            throw new IllegalStateException(error);
+        }
     }
 
     void js(String code) {
@@ -236,19 +277,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String version() {
-            try {
-                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            } catch (android.content.pm.PackageManager.NameNotFoundException error) {
-                return "";
-            }
+            return installedVersion();
         }
 
-        /** En son APK'yı tarayıcıda indirir; uygulamanın kendisi internete çıkmaz. */
+        /** En son APK'yı tarayıcıda indirir. */
         @JavascriptInterface
         public void openUpdate() {
             main.post(() -> {
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_URL)));
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK)));
                 } catch (android.content.ActivityNotFoundException error) {
                     android.util.Log.e("Pikap", "Tarayıcı bulunamadı", error);
                 }

@@ -273,6 +273,19 @@
       copies.delete(id);
       if (path) resolve(path); else reject(new Error('Şarkı kopyalanamadı.'));
     },
+    updateAvailable(version) {
+      const overlay = el('div', 'modal-overlay'), card = el('div', 'modal-card update-card'), actions = el('div', 'modal-actions');
+      const later = el('button', 'modal-btn modal-btn-secondary', 'Daha sonra');
+      const update = el('button', 'modal-btn modal-btn-primary', 'Güncelle');
+      later.onclick = () => overlay.remove();
+      update.onclick = () => { overlay.remove(); native.openUpdate(); };
+      overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
+      actions.append(later, update);
+      card.append(el('h2', 'group-modal-title', 'Yeni sürüm var'),
+        el('p', 'modal-message', `Pikap ${version} çıktı. Güncellemek ister misin? İnen dosyaya dokunup kur; şarkıların ve listelerin kalır.`), actions);
+      overlay.append(card);
+      document.body.append(overlay);
+    },
     command(name, value) {
       const player = window.PikapPlayer;
       ({ toggle: player.togglePlayback, previous: player.previous, next: player.next, seek: () => player.seek(value) })[name]?.();

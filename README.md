@@ -1,10 +1,10 @@
 # Pikap
 
-Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir Android uygulaması. Android 8 ve üzerinde çalışır, internet izni yoktur.
+Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir Android uygulaması. Android 8 ve üzerinde çalışır. Müzik için internet gerekmez; internet izni yalnızca açılışta GitHub'daki son sürüm numarasına bakmak içindir.
 
 ## İndirme ve güncelleme
 
-[**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Güncellemek için uygulamada sağ üstteki **Hesap > Güncellemeyi indir** düğmesine basıp inen dosyayı eskisinin üzerine kurun; şarkılar ve ayarlar kalır.
+[**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Yeni sürüm çıkınca uygulama açılışta sorar. Elle güncellemek için uygulamada sağ üstteki **Hesap > Güncellemeyi indir** düğmesine basıp inen dosyayı eskisinin üzerine kurun; şarkılar ve ayarlar kalır.
 
 ## Bilgisayarda çalıştırma
 

@@ -44,6 +44,17 @@ const port = 5299;
     for (const hidden of ['#searchInput', '#tabsRow', '#statsBtn']) assert.equal(await page.locator(hidden).isVisible(), false, `ana sayfada ${hidden} olmamalı`);
 
     const row = index => page.locator('.track-row').nth(index);
+    // Güncelleme sorusu
+    await page.evaluate(() => PikapMobile.updateAvailable('9.8.7'));
+    assert.match(await page.locator('.update-card').innerText(), /9\.8\.7/);
+    await page.waitForTimeout(300); await shot('2-guncelleme');
+    assert.equal(await page.evaluate(() => PikapMobile.back()), true);
+    assert.equal(await page.locator('.update-card').count(), 0);
+    assert.equal(await page.evaluate(() => Boolean(window.updateOpened)), false, 'geri tuşu güncellemez');
+    await page.evaluate(() => PikapMobile.updateAvailable('9.8.7'));
+    await page.tap('.update-card .modal-btn-primary');
+    assert.equal(await page.evaluate(() => window.updateOpened), true);
+    await page.evaluate(() => { window.updateOpened = false; });
     // Selamlama ve hesap
     const heading = () => page.locator('#viewTitle').innerText();
     assert.match(await heading(), /^(Günaydın|İyi günler|İyi akşamlar|İyi geceler)!$/);
