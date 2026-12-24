@@ -104,6 +104,7 @@ const port = 5299;
     // Bildirim ve kulaklık komutları
     await page.evaluate(() => PikapMobile.command('seek', 10));
     await page.waitForFunction(() => document.getElementById('audio').currentTime >= 10 && window.lastNativeState[4] >= 9);
+    await page.waitForFunction(() => { const played = Number(document.getElementById('seek').style.getPropertyValue('--played')); return played >= .5 && played < .7; }); // 20 saniyelik parçanın yarısı dolu
     await page.evaluate(() => PikapMobile.command('next', 0));
     await page.waitForFunction(() => document.querySelectorAll('.track-row')[2].classList.contains('playing') && !document.getElementById('audio').paused);
     await page.evaluate(() => PikapMobile.command('toggle', 0));
@@ -255,9 +256,11 @@ const port = 5299;
     await shot('10-yatay-liste');
     await page.tap('.now-info'); await settle();
 
-    for (const [width, height, name] of [[320, 568, '8-kucuk'], [800, 360, '9-yatay']]) {
+    for (const [width, height, name] of [[390, 844, '7-oynatici'], [320, 568, '8-kucuk'], [800, 360, '9-yatay']]) {
       await page.setViewportSize({ width, height }); await settle(); await shot(name);
       assert.ok(await onScreen('#playBtn'), `${name} sığmalı`);
+      await page.mouse.move(width / 2, height / 3); await page.mouse.wheel(200, 0); await page.waitForTimeout(200);
+      assert.equal(await page.locator('#deck').evaluate(deck => deck.scrollLeft), 0, `${name} oynatıcı yana kaymaz`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} taşma`);
     }
     await page.evaluate(() => PikapMobile.songs(null));

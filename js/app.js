@@ -724,6 +724,12 @@
     persistTrack(track);
   }
 
+  // Çubuğu konumlar; yuvarlağın solunu doldurur.
+  function showPosition(time) {
+    seek.value = time;
+    seek.style.setProperty('--played', Number(seek.max) > 0 ? seek.value / seek.max : 0);
+  }
+
   function loadTrackById(id, autoplay, userInitiated = false, resume = false) {
     if (userInitiated && id !== currentTrackId) markSkipped();
     flushStint();
@@ -733,7 +739,7 @@
     playCountedForLoad = false;
     pendingSeek = resume ? resumeTime(t) : 0;
     audio.src = trackUrls.get(t.fileKey);
-    seek.value = 0;
+    showPosition(0);
     curTime.textContent = durTime.textContent = '0:00';
     trackTitle.textContent = t.title;
     const filtered = getQueueTracks();
@@ -778,7 +784,7 @@
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
-      seek.value = 0;
+      showPosition(0);
       curTime.textContent = durTime.textContent = '0:00';
       trackTitle.textContent = 'Çalınmıyor';
       trackSub.textContent = 'Ekle düğmesiyle şarkı ekleyin';
@@ -1133,8 +1139,8 @@
     renderHomeProgress();
     if (isPlaying && Date.now() - positionSavedAt > 5000) savePosition();
   });
-  audio.addEventListener('timeupdate', () => { seek.value = audio.currentTime; curTime.textContent = formatTime(audio.currentTime); });
-  seek.addEventListener('input', () => { if (Number.isFinite(audio.duration)) audio.currentTime = Number(seek.value); });
+  audio.addEventListener('timeupdate', () => { showPosition(audio.currentTime); curTime.textContent = formatTime(audio.currentTime); });
+  seek.addEventListener('input', () => { showPosition(seek.value); if (Number.isFinite(audio.duration)) audio.currentTime = Number(seek.value); });
 
 
   // Alt çubuğu ve Android bildirimini günceller.
