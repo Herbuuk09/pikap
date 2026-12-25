@@ -26,6 +26,14 @@ window.PikapNative = {
     }, 120);
   },
   openUpdate() { window.updateOpened = true; },
+  backup(data, songs) {
+    window.lastBackup = { data, songs: JSON.parse(songs) };
+    window.PikapMobile.backupState('progress', '60');
+    setTimeout(() => window.PikapMobile.backupState(window.withoutOneDrive ? 'missing' : 'sent', ''), 300);
+  },
+  shareBackup: () => window.PikapMobile.backupState('sent', ''),
+  chooseBackup: () => window.PikapMobile.backupChosen(window.lastBackup?.data || ''),
+  restoreSongs: () => setTimeout(() => window.PikapMobile.backupRestored({}), 60),
   cover: picture => { window.lastNativeCover = picture; },
   state: (...state) => { window.lastNativeState = state; }
 };

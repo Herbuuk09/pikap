@@ -138,8 +138,8 @@ button.avatar:active { background: var(--surface-3); }
 .account-stats b { font-size: 20px; font-weight: 700; color: var(--brass); }
 .account-stats span { font-size: 13px; color: var(--text-dim); }
 .account-card .modal-btn { flex: 1; }
-:is(.account-update, .account-sound) { width: 100%; margin-top: 14px; padding: 10px 0 0; background: none; border: 0; border-top: 1px solid var(--glass-line); color: var(--brass); font: 600 15px var(--font); min-height: 52px; }
-:is(.account-update, .account-sound) span { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
+:is(.account-update, .account-sound, .account-backup) { width: 100%; margin-top: 14px; padding: 10px 0 0; background: none; border: 0; border-top: 1px solid var(--glass-line); color: var(--brass); font: 600 15px var(--font); min-height: 52px; }
+:is(.account-update, .account-sound, .account-backup) span { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
 
 /* Güncelleme penceresi */
 .update-card .last-bar { height: 6px; margin: -6px 0 18px; }
@@ -200,6 +200,12 @@ body:not(.has-track) #likeBtn { display: none; }
 .group-liked { display: grid; place-items: center; background: linear-gradient(140deg, #5a4119, #33241a); border-color: rgba(201,152,46,.33); color: #dba63c; }
 .group-liked svg { width: 56px; height: 56px; }
 .liked-chip svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+/* Yedekleme */
+.backup-songs { margin: 4px 0 14px; padding-left: 0; }
+.backup-card .backup-note { margin-bottom: 18px; font-size: 14px; color: var(--text-dim); }
+.backup-actions { display: grid; gap: 10px; }
+.backup-actions .modal-btn { min-height: 46px; }
 
 /* Menüler alttan açılır. */
 .popover {

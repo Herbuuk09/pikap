@@ -9,7 +9,7 @@ const port = 5298;
 
 (async () => {
   const server = spawn(process.execPath, [path.join(__dirname, '../mobil/onizleme.cjs'), '--sessiz'], { env: { ...process.env, PIKAP_PORT: port } });
-  let browser;
+  let browser; const pageErrors = [];
   try {
     await new Promise((resolve, reject) => { server.stdout.once('data', resolve); server.once('exit', reject); });
     browser = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
@@ -21,7 +21,7 @@ const port = 5298;
     });
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
-    const errors = [];
+    const errors = pageErrors;
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (['error', 'warning'].includes(message.type()) && !message.text().includes('404')) errors.push(message.text()); });
     const shot = name => shots && page.screenshot({ path: path.join(shots, `${name}.png`) });
@@ -182,11 +182,50 @@ const port = 5298;
     assert.equal(await page.evaluate(() => window.needles), 0, 'kapalıyken plak sesi çıkmaz');
     assert.equal(await title(), second);
     assert.deepEqual(await page.locator('.track-row:has(.liked) .track-name').allTextContents(), [kept], 'beğeniler kalıcıdır');
+
+    // Yedekleme: OneDrive yoksa başka yol sunar; geri yükleyince beğeni, görsel ve ad geri gelir
+    const openBackup = async () => { await page.tap('#accountBtn'); await page.tap('.account-backup'); await page.waitForFunction(() => document.querySelector('.backup-note').textContent); };
+    const note = text => page.waitForFunction(text => document.querySelector('.backup-note').textContent.includes(text), text);
+    await page.tap('#playerClose');
+    await openBackup();
+    assert.match(await page.locator('.backup-songs').innerText(), /MB/);
+    await note('Henüz yedek almadın'); await page.waitForTimeout(200); await shot('y-1-yedek');
+    await page.evaluate(() => { window.withoutOneDrive = true; });
+    await page.tap('.backup-actions .modal-btn-primary');
+    await note('bulunamadı'); await shot('y-2-onedrive-yok');
+    assert.ok(await page.locator('.update-browser').isVisible());
+    await page.evaluate(() => { window.withoutOneDrive = false; });
+    await page.tap('.backup-actions .modal-btn-primary');
+    await note('Yedek hazır.');
+    const backup = await page.evaluate(() => ({ songs: window.lastBackup.songs.length, data: JSON.parse(window.lastBackup.data) }));
+    assert.equal(backup.songs, 3);
+    assert.equal(Object.keys(backup.data.images).length, 1);
+    await page.tap('.backup-songs input');
+    await page.tap('.backup-actions .modal-btn-primary');
+    await page.waitForFunction(() => window.lastBackup.songs.length === 0);
+    await note('Yedek hazır.');
+    await page.tap('.stats-close');
+    const liked = () => page.locator('.track-row:has(.liked) .track-name').allTextContents();
+    await page.locator('.like-btn.liked').evaluate(node => node.scrollIntoView({ block: 'center' }));
+    await page.locator('.like-btn.liked').tap();
+    assert.deepEqual(await liked(), []);
+    await openBackup(); await note('Son yedek');
+    await page.evaluate(() => PikapMobile.backupChosen('bozuk')); await note('Pikap yedeği değil');
+    await page.tap('.backup-actions .modal-btn-secondary');
+    assert.match(await page.locator('.modal-message').last().innerText(), /3 parça var, şarkı dosyaları yok/);
+    await page.waitForTimeout(200); await shot('y-3-geri-yukle');
+    await Promise.all([page.waitForEvent('load'), page.locator('.modal-btn-primary', { hasText: 'Geri yükle' }).tap()]);
+    await page.waitForSelector('.last-card .disc.has-image');
+    assert.deepEqual(await liked(), [kept], 'beğeni yedekten döner');
+    assert.equal(await page.locator('.track-row').count(), 3);
+    await page.locator('.last-info b').tap();
+
     await page.tap('#imageBtn');
     await page.locator('.modal-overlay button', { hasText: 'Görseli kaldır' }).tap();
     await page.waitForFunction(() => !document.querySelector('.has-image'));
     assert.deepEqual(errors, []);
     console.log('Oynatıcı kontrolleri geçti.');
+  } catch (error) { console.error('Sayfa hataları:', pageErrors); throw error;
   } finally {
     await browser?.close();
     server.kill();

@@ -42,3 +42,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 ## Kontrol
 
 `npm install`, ardından `npm test`: veri modelini ve telefon arayüzünü kurulu Microsoft Edge ile dener.
+
+## Yedekleme
+
+Hesap > Yedekleme listeleri, beğenileri, görselleri, istatistikleri ve istenirse şarkıları tek zip dosyasında toplar; yüklemeyi telefondaki OneDrive uygulaması yapar. Pikap'ın Microsoft hesabına erişimi yoktur.

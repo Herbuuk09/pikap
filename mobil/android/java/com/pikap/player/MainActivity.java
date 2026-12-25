@@ -40,8 +40,12 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -51,7 +55,8 @@ import org.json.JSONObject;
 
 /** Arayüzü WebView içinde açar ve telefona özgü işleri sağlar. */
 public class MainActivity extends Activity {
-    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2, REQUEST_IMAGE = 4;
+    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2, REQUEST_IMAGE = 4, REQUEST_BACKUP = 5;
+    private static final String ONEDRIVE = "com.microsoft.skydrive";
     static final int REQUEST_INSTALL = 3;
     private static final String STORAGE = "com.android.externalstorage.documents";
     static MainActivity current;
@@ -63,6 +68,9 @@ public class MainActivity extends Activity {
     private WebView web;
     boolean pageReady;
     private ValueCallback<Uri[]> imageCallback; // Sayfanın beklediği görsel seçimi
+    private File backupFile; // Hazırlanan yedek
+    private Uri backupSource; // Geri yüklenecek yedek
+    private boolean visible, sendWhenVisible;
     private final Updater updater = new Updater(this);
     private final List<String> waiting = new ArrayList<>(); // Sayfa açılırken gelen çağrılar
 
@@ -141,6 +149,14 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         updater.check(false);
+        visible = true;
+        if (sendWhenVisible) sendBackup(true);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        visible = false;
     }
 
     String installedVersion() {
@@ -200,8 +216,15 @@ public class MainActivity extends Activity {
         return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
     }
 
+    private void askPermission(int request) {
+        requestPermissions(Build.VERSION.SDK_INT <= 29
+            ? new String[] { audioPermission(), Manifest.permission.WRITE_EXTERNAL_STORAGE }
+            : new String[] { audioPermission() }, request);
+    }
+
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request == REQUEST_BACKUP) openBackup(); // İzin verilmese de listeler geri yüklenebilir.
         // Boş sonuç, izin penceresinin yanıt verilmeden kapandığı anlamına gelir.
         if (request != REQUEST_AUDIO) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) openPicker();
@@ -213,13 +236,8 @@ public class MainActivity extends Activity {
         if (folder.equals(new File(source).getParentFile())) return new File(source);
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Klasör oluşturulamadı: " + folder);
         String safe = name.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "_");
-        int dot = safe.lastIndexOf('.');
-        String base = dot > 0 ? safe.substring(0, dot) : safe, extension = dot > 0 ? safe.substring(dot) : "";
-        File target = new File(folder, safe);
-        for (int i = 2; target.exists(); i++) {
-            if (target.length() == size) return target;
-            target = new File(folder, base + " (" + i + ")" + extension);
-        }
+        File target = Backup.free(folder, safe, size);
+        if (target.exists()) return target;
         try (InputStream in = getContentResolver().openInputStream(Uri.parse(source))) {
             if (in == null) throw new IOException("Dosya açılamadı: " + source);
             Files.copy(in, target.toPath());
@@ -229,6 +247,79 @@ public class MainActivity extends Activity {
         }
         MediaScannerConnection.scanFile(this, new String[] { target.getPath() }, null, null);
         return target;
+    }
+
+    private void backupState(String state, String detail) {
+        main.post(() -> js("PikapMobile.backupState('" + state + "'," + JSONObject.quote(detail) + ")"));
+    }
+
+    private void writeBackup(String data, List<File> songs) {
+        File cache = BackupProvider.folder(this);
+        File[] old = cache.listFiles();
+        if (old != null) for (File file : old) file.delete();
+        cache.mkdirs();
+        File target = new File(cache, "Pikap-yedek-" + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date()) + ".zip");
+        try {
+            Backup.write(target, data, songs, percent -> backupState("progress", String.valueOf(percent)));
+        } catch (IOException | RuntimeException error) {
+            android.util.Log.e("Pikap", "Yedek hazırlanamadı", error);
+            backupState("failed", "Yedek hazırlanamadı. Telefonda yeterli boş yer olduğundan emin ol.");
+            return;
+        }
+        main.post(() -> {
+            backupFile = target;
+            if (visible) sendBackup(true);
+            else sendWhenVisible = true; // Android arka plandan ekran açtırmaz.
+        });
+    }
+
+    /** Yedeği OneDrive'ın yükleme ekranına ya da kullanıcının seçeceği uygulamaya verir. */
+    private void sendBackup(boolean oneDrive) {
+        sendWhenVisible = false;
+        if (backupFile == null) return;
+        Uri uri = BackupProvider.uri(this, backupFile);
+        Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(ClipData.newRawUri(null, uri));
+        try {
+            startActivity(oneDrive ? send.setPackage(ONEDRIVE) : Intent.createChooser(send, null));
+            backupState("sent", "");
+        } catch (ActivityNotFoundException error) {
+            backupState("missing", "");
+        }
+    }
+
+    /** Yedeği seçtirir: OneDrive, telefon ya da dosya veren başka bir uygulama. */
+    private void openBackup() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_BACKUP);
+        } catch (ActivityNotFoundException error) {
+            android.util.Log.e("Pikap", "Dosya ekranı bulunamadı", error);
+        }
+    }
+
+    private void readBackup() {
+        String data = null;
+        try (InputStream in = getContentResolver().openInputStream(backupSource)) {
+            if (in != null) data = Backup.readData(in);
+        } catch (IOException | RuntimeException error) {
+            android.util.Log.e("Pikap", "Yedek okunamadı", error);
+        }
+        String code = "PikapMobile.backupChosen(" + (data == null ? "''" : JSONObject.quote(data)) + ")";
+        main.post(() -> js(code));
+    }
+
+    private void restoreSongs() {
+        String result = "null";
+        try (InputStream in = getContentResolver().openInputStream(backupSource)) {
+            Map<String, String> paths = Backup.readSongs(in, folder, count -> main.post(() -> js("PikapMobile.backupRestoring(" + count + ")")));
+            result = new JSONObject(paths).toString();
+            if (!paths.isEmpty()) MediaScannerConnection.scanFile(this, paths.values().toArray(new String[0]), null, null);
+        } catch (IOException | RuntimeException error) {
+            android.util.Log.e("Pikap", "Şarkılar geri yüklenemedi", error);
+        }
+        String code = "PikapMobile.backupRestored(" + result + ")";
+        main.post(() -> js(code));
     }
 
     /** Telefonun dosya ekranını Pikap klasöründe açar. */
@@ -254,6 +345,10 @@ public class MainActivity extends Activity {
         } else if (request == REQUEST_IMAGE) {
             if (imageCallback != null) imageCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             imageCallback = null;
+        } else if (request == REQUEST_BACKUP) {
+            if (result != RESULT_OK || data == null || data.getData() == null) return;
+            backupSource = data.getData();
+            copier.execute(this::readBackup);
         } else if (request == REQUEST_SONGS && result == RESULT_OK && data != null) {
             List<Uri> chosen = new ArrayList<>();
             ClipData clip = data.getClipData();
@@ -318,10 +413,38 @@ public class MainActivity extends Activity {
         public void requestSongs() {
             main.post(() -> {
                 if (checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED) openPicker();
-                else requestPermissions(Build.VERSION.SDK_INT <= 29
-                    ? new String[] { audioPermission(), Manifest.permission.WRITE_EXTERNAL_STORAGE }
-                    : new String[] { audioPermission() }, REQUEST_AUDIO);
+                else askPermission(REQUEST_AUDIO);
             });
+        }
+
+        /** paths: yedeğe girecek şarkıların yolları; yalnızca Pikap klasöründekiler alınır. */
+        @JavascriptInterface
+        public void backup(String data, String paths) throws JSONException {
+            JSONArray input = new JSONArray(paths);
+            List<File> songs = new ArrayList<>();
+            for (int i = 0; i < input.length(); i++) {
+                File song = new File(input.getString(i));
+                if (folder.equals(song.getParentFile()) && song.isFile() && song.canRead()) songs.add(song);
+            }
+            copier.execute(() -> writeBackup(data, songs));
+        }
+
+        @JavascriptInterface
+        public void shareBackup() {
+            main.post(() -> sendBackup(false));
+        }
+
+        @JavascriptInterface
+        public void chooseBackup() {
+            main.post(() -> {
+                if (checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED) openBackup();
+                else askPermission(REQUEST_BACKUP);
+            });
+        }
+
+        @JavascriptInterface
+        public void restoreSongs() {
+            copier.execute(MainActivity.this::restoreSongs);
         }
 
         @JavascriptInterface

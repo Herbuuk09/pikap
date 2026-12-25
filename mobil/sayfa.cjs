@@ -13,6 +13,7 @@ module.exports = {
     'js/bubble.js': 'js/bubble.js',
     'js/sound.js': 'js/sound.js',
     'js/images.js': 'js/images.js',
+    'js/backup.js': 'js/backup.js',
     'js/account.js': 'js/account.js',
     'js/mobile.js': 'mobil/web/mobile.js',
     'js/track-model.js': 'js/track-model.js',

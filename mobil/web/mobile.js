@@ -317,6 +317,10 @@
       copies.delete(id);
       if (path) resolve(path); else reject(new Error('Şarkı kopyalanamadı.'));
     },
+    backupState: (state, detail) => window.PikapBackup.state(state, detail),
+    backupChosen: text => window.PikapBackup.choose(text),
+    backupRestoring: count => window.PikapBackup.restoring(count),
+    backupRestored: paths => window.PikapBackup.restored(paths),
     updateAvailable: openUpdate,
     updateState,
     // true: uygulama güncel, null: kontrol edilemedi, false: yeni sürüm var (ayrıca sorulur)

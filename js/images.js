@@ -35,6 +35,12 @@
 
   window.PikapImages = Object.freeze({
     get: key => images.get(key),
+    all: () => Object.fromEntries(images),
+    // Yedekten gelen görseller; aynı şarkınınki değişir, ötekiler kalır.
+    async add(entries) {
+      const valid = Object.entries(entries).filter(([, image]) => /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(image));
+      if (valid.length) await store('readwrite', songs => valid.forEach(([key, image]) => songs.put(image, key)));
+    },
     async load() {
       const [keys, values] = await store('readonly', songs => [songs.getAllKeys(), songs.getAll()]);
       keys.result.forEach((key, index) => images.set(key, values.result[index]));
