@@ -22,6 +22,7 @@ Pikap, telefonundaki müzik dosyalarını dönen bir plak eşliğinde çalan kü
 • Ekolayzer, ses eşitleme ve kesintisiz geçiş
 • Ana ekran widget'ı ve uyku zamanlayıcısı
 • Şarkılarını gruplara ayır, beğendiklerini alevle işaretle
+• Şarkı, podcast ve sesli kitapları ayrı ayrı gör
 • Listelerini OneDrive'a ya da Google Drive'a yedekle
 • Türkçe ve İngilizce
 • Kaldığın yerden devam et

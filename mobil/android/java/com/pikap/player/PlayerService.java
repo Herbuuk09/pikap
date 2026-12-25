@@ -136,7 +136,7 @@ public class PlayerService extends Service {
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.note)
             .setLargeIcon(cover)
-            .setColor(getColor(R.color.bg))
+            .setColor(getColor(R.color.notification))
             .setColorized(true)
             .setContentTitle(title)
             .setContentText(artist)

@@ -38,6 +38,9 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
       }
     }
     
+    // Yalnızca Türkçe metinlerde geçen sözcükler; sözlüğe hiç bağlanmamış yazıyı da yakalar.
+    const words = text => text.toLocaleLowerCase('tr').match(/\p{L}{4,}/gu) || [];
+    const englishWords = new Set(Object.values(dictionary).flat().flatMap(words)), turkishWords = new Set(Object.keys(dictionary).flatMap(words).filter(word => !englishWords.has(word)));
     // Görünen bütün yazılar ve etiketler; şarkı adları dışında yanlış dilde olmamalı
     async function check(screen) {
       await page.waitForTimeout(250);
@@ -49,7 +52,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
         return found;
       });
       const wrong = texts.filter(text => text !== 'Türkçe' && text !== 'English' && !/^Deneme sesi|^DENEME/.test(text))
-        .filter(text => language === 'en' ? /[çğıöşüÇĞİÖŞÜ]/.test(text) || (text in dictionary && dictionary[text] !== text && !english.has(text)) : english.has(text) && !(text in dictionary));
+        .filter(text => language === 'en' ? words(text.replace(/Deneme sesi \d/g, '')).some(word => turkishWords.has(word)) || /[çğıöşüÇĞİÖŞÜ]/.test(text) || (text in dictionary && dictionary[text] !== text && !english.has(text)) : english.has(text) && !(text in dictionary));
       assert.deepEqual(wrong, [], `${language} / ${screen}`);
       const overflow = await page.evaluate(() => [...document.querySelectorAll('.modal-card, .modal-card button, .mobile-nav button, .popover')].filter(node => node.getClientRects().length && (node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().right > innerWidth + 1)).map(node => node.className + ': ' + node.innerText.slice(0, 40)));
       assert.deepEqual(overflow, [], `${language} / ${screen}: taşan yazı`);
@@ -58,8 +61,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     const nav = index => page.locator('.mobile-nav button').nth(index).tap();
     assert.equal(await page.evaluate(() => window.nativeLanguage), language, 'bildirim ve widget aynı dili alır');
     await check('bos');
-    await page.tap('.mobile-nav button:nth-child(4)'); await back(); // Ekle penceresi Android'indir.
-    await page.waitForTimeout(250); await back();
+    await page.tap('.mobile-nav button:nth-child(4)'); await page.waitForSelector('.song-picker'); await back(); // Ekle penceresi Android'indir.
     await page.addSongs();
     await check('ana-sayfa');
     await page.locator('.track-row .track-name').first().tap();
@@ -82,17 +84,18 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     const name = page.locator('.track-row .track-name').first();
     await name.scrollIntoViewIfNeeded();
     await name.dispatchEvent('pointerdown', { isPrimary: true, clientX: 100, clientY: 500 }); await page.waitForTimeout(520); await name.dispatchEvent('pointerup', { isPrimary: true });
-    await check('secim');
+    await check('secim'); await page.tap('#selectionKindBtn'); await check('kategori'); await back();
     await page.tap('#selectionCreateGroupBtn'); await check('secimden-grup');
     await page.fill('.group-modal-input', 'Mix'); await page.tap('.modal-btn-primary');
     await check('grup');
     await page.tap('#groupAddTracksBtn'); await check('gruba-ekle'); await back();
-    await page.locator('.add-chip').tap(); await check('yeni-liste');
-    await page.fill('.new-playlist-form input', 'B'); await page.keyboard.press('Enter'); await check('yeni-liste-onay'); await page.locator('.modal-btn-primary').tap(); await check('bos-liste');
-    await page.locator('.tab-chip.active .chip-x').tap(); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
-    await page.tap('.liked-chip'); await page.locator('.like-btn').first().tap(); await check('begenilen-yok');
-    await page.tap('#statsBtn'); await check('istatistik'); await back();
-    await nav(1); await check('ara'); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
+    await page.tap('#groupBack'); await check('kitaplik');
+    await page.locator('.group-grid .group-new').tap(); await check('yeni-liste');
+    await page.fill('.group-modal-input', 'B'); await page.tap('.modal-btn-primary'); await check('bos-liste');
+    await page.tap('#groupDelete'); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
+    await page.locator('.group-grid .group-liked').tap(); await page.locator('.like-btn').first().tap(); await check('begenilen-yok');
+    await page.tap('#accountBtn'); await page.tap('.account-card .modal-btn-secondary'); await check('istatistik'); await back();
+    await nav(1); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await page.tap('.kind-podcast'); await check('podcast-yok'); await page.tap('.kind-podcast'); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
     assert.equal(await page.locator('.track-row').count(), 1, 'aramada büyük/küçük ve ı/i farkı yok');
     await nav(0);
     await page.tap('.groups .group-tile:nth-child(2) > button:first-child'); await nav(0);

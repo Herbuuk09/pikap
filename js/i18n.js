@@ -16,8 +16,11 @@
     'Şimdi çalıyor': 'Now playing', 'Son dinlediğin': 'Last played', 'Dinlemeye başla': 'Start listening',
     'Son çalınanlar': 'Recently played', 'Çalma Listelerin': 'Your Playlists', 'En çok dinlediklerin': 'Your most played', 'Tüm parçalar': 'All songs', '1 dk\'dan az': 'Under 1 min', '{0} dk': '{0} min', '{0} sa {1} dk': '{0} h {1} min',
     // Listeler
-    'Parça ara': 'Search songs', 'Parça ara...': 'Search songs...', 'İstatistikler': 'Statistics', 'Tümü': 'All', '+ Yeni liste': '+ New list', 'Listeyi sil': 'Delete list', '"{0}" listesini silmek istiyor musunuz?': 'Delete the list "{0}"?',
-    'ör. Rock': 'e.g. Rock', 'ör. Rock (seçilenler eklenecek)': 'e.g. Rock (selected songs are added)', '"{0}" adlı grup oluşturulsun mu?': 'Create the group "{0}"?', '"{0}" grubunu oluşturup {1} seçili parçayı eklemek istiyor musunuz?': 'Create the group "{0}" and add the selected songs ({1})?',
+    'Parça ara': 'Search songs', 'Parça ara...': 'Search songs...', 'İstatistikler': 'Statistics', 'Tümü': 'All', 'Listeyi sil': 'Delete list', '"{0}" listesini silmek istiyor musunuz?': 'Delete the list "{0}"?',
+    // Kategoriler
+    'Kategori': 'Category', 'Şarkı': 'Song', 'Şarkılar': 'Songs', 'Müzikler': 'Music', 'Podcast': 'Podcast', 'Podcastler': 'Podcasts', 'Sesli kitap': 'Audiobook', 'Sesli kitaplar': 'Audiobooks', 'Kategorisini değiştir': 'Change category', '{0} parçanın kategorisi': ['Category of {0} item', 'Category of {0} items'],
+    '{0} parça': ['{0} song', '{0} songs'], '{0} sanatçı': ['{0} artist', '{0} artists'], '{0} liste': ['{0} list', '{0} lists'], 'Bilinmeyen sanatçı': 'Unknown artist', 'Kitaplığa dön': 'Back to library',
+    'Burada henüz bir şey yok. Parçaya uzun basıp kategorisini değiştirebilirsin.': 'Nothing here yet. Long-press an item to change its category.',
     'Hayır': 'No', 'Evet': 'Yes', 'İptal': 'Cancel', 'Vazgeç': 'Cancel', 'Kaydet': 'Save', 'Listeye ekle': 'Add to list', 'Henüz liste yok.': 'No lists yet.', 'Yeni liste adı': 'New list name', '"{0}" adlı listeyi oluşturup bu parçaya eklemek istiyor musunuz?': 'Create the list "{0}" and add this song to it?',
     'Henüz parça yok.': 'No songs yet.', 'Alttaki Ekle düğmesiyle telefonunuzdaki şarkıları ekleyin.': 'Use the Add button below to add songs from your phone.',
     'Eşleşen parça bulunamadı.': 'No matching songs.', 'Bu listede henüz parça yok.': 'This list has no songs yet.', 'Henüz beğendiğin parça yok. Bir parçanın alevine dokun, burada görünsün.': 'No liked songs yet. Tap a song\'s flame and it shows up here.',

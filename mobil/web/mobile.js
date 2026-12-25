@@ -22,21 +22,33 @@
 
   // Bildirimin kapağı: koyu zeminde şarkının plağı. Android 13 ve sonrası bildirimin renklerini de bundan alır.
   async function drawCover({ color, image }) {
-    const SIZE = 512, MID = SIZE / 2;
+    const SIZE = 512, MID = SIZE / 2, DISC = 184;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIZE;
     const paint = canvas.getContext('2d');
     const circle = (radius, x = MID, y = MID) => { paint.beginPath(); paint.arc(x, y, radius, 0, Math.PI * 2); };
+    // Uygulamanın zemini gibi: kahverengi üstünde altın ve kiremit ışıklar. Android bildirimi bu resimle boyar.
     const back = paint.createLinearGradient(0, 0, SIZE, SIZE);
-    back.addColorStop(0, '#4a3517'); back.addColorStop(.45, '#241b12'); back.addColorStop(1, '#3a2015');
+    back.addColorStop(0, '#6b4a1e'); back.addColorStop(.5, '#4a3019'); back.addColorStop(1, '#5a2c1a');
     paint.fillStyle = back;
     paint.fillRect(0, 0, SIZE, SIZE);
-    paint.shadowColor = 'rgba(0,0,0,.6)'; paint.shadowBlur = 36; paint.shadowOffsetY = 12;
-    paint.fillStyle = '#0f0d0a'; circle(218); paint.fill();
+    [[60, 40, 330, 'rgba(219,166,60,.55)'], [500, 330, 300, 'rgba(176,83,47,.6)'], [70, 500, 260, 'rgba(201,152,46,.32)']].forEach(([x, y, radius, light]) => {
+      const glow = paint.createRadialGradient(x, y, 0, x, y, radius);
+      glow.addColorStop(0, light); glow.addColorStop(1, 'transparent');
+      paint.fillStyle = glow;
+      paint.fillRect(0, 0, SIZE, SIZE);
+    });
+    paint.shadowColor = 'rgba(20,10,4,.65)'; paint.shadowBlur = 40; paint.shadowOffsetY = 14;
+    paint.fillStyle = '#1c140d'; circle(DISC); paint.fill();
     paint.shadowColor = 'transparent';
-    paint.strokeStyle = '#2a231b'; paint.lineWidth = 2;
-    for (let radius = 100; radius < 214; radius += 8) { circle(radius); paint.stroke(); }
-    const label = image ? 132 : 88;
+    paint.strokeStyle = '#38291b'; paint.lineWidth = 2;
+    for (let radius = 84; radius < DISC - 4; radius += 8) { circle(radius); paint.stroke(); }
+    const label = image ? 116 : 74;
+    // Plağın iki yanındaki ince parıltı
+    const shine = paint.createConicGradient(-.9, MID, MID);
+    [[0, .26], [.1, 0], [.5, 0], [.6, .2], [.7, 0], [.94, 0], [1, .26]].forEach(([at, light]) => shine.addColorStop(at, `rgba(255,214,150,${light})`));
+    paint.fillStyle = shine; circle(DISC); paint.fill();
+    paint.strokeStyle = 'rgba(219,166,60,.5)'; paint.lineWidth = 3; circle(DISC); paint.stroke();
     paint.save();
     circle(label); paint.clip();
     paint.fillStyle = color; paint.fillRect(0, 0, SIZE, SIZE);
@@ -82,7 +94,7 @@
   window.PikapLibrary = Object.freeze({
     publish,
     openPlayer: () => ui.openPlayer(),
-    openLibrary: () => ui.go('library'),
+    openLibrary: group => ui.go('library', group),
     async load() {
       catalog = await storageGet(CATALOG) || [];
       const found = JSON.parse(await native.exists(JSON.stringify(catalog.map(song => song.path))));
@@ -272,11 +284,11 @@
       });
       window.PikapBubble('nav', nav, playerOpen ? null : nav.querySelector('.active .nav-icon'), view);
     }
-    function go(name) {
+    function go(name, group) {
       view = name;
       playerOpen = false;
       render();
-      window.PikapPlayer.setView(name);
+      window.PikapPlayer.setView(name, group);
     }
     function openPlayer() {
       document.activeElement?.blur(); // Arama klavyesini kapatır.
@@ -337,6 +349,7 @@
       if (overlay) { (overlay.querySelector('.stats-close') || overlay).click(); return true; }
       if (document.querySelector('.popover')) { document.body.click(); return true; }
       if (document.getElementById('selectionBar').classList.contains('show')) { document.getElementById('clearSelectionBtn').click(); return true; }
+      if (!document.body.classList.contains('player-open') && !document.getElementById('groupBack').hidden) { ui.go('library'); return true; }
       if (!ui.atHome()) { ui.go('home'); return true; }
       return false;
     }

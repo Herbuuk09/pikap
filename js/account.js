@@ -54,7 +54,7 @@
     widget.hidden = !window.PikapNative.canAddWidget();
     widget.onclick = () => { close(); window.PikapNative.addWidget(); };
     overlay.querySelector('.account-backup').onclick = () => { close(); window.PikapBackup.open(); };
-    overlay.querySelector('.modal-btn-secondary').onclick = () => { close(); document.getElementById('statsBtn').click(); };
+    overlay.querySelector('.modal-btn-secondary').onclick = () => { close(); window.PikapPlayer.openStats(); };
     if (!window.PikapNative.selfUpdates()) { // Play Store sürümü: yalnızca sürüm yazar.
       const button = overlay.querySelector('.account-update');
       button.disabled = true;

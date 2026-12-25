@@ -122,7 +122,6 @@
   .side { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
   .side-head { display: flex; align-items: center; justify-content: space-between; padding: 28px 28px 16px; border-bottom: 1px solid var(--line); }
-  .side-head-left { display: flex; align-items: baseline; gap: 10px; }
   .side-head h1 { font-family: var(--font); font-size: 22px; font-weight: 500; margin: 0; }
   .icon-btn {
     background: var(--surface-2); border: 1px solid var(--line); color: var(--text-dim);
@@ -141,8 +140,6 @@
   .search-row input { background: none; border: none; outline: none; color: var(--text); font-family: var(--font); font-size: 13px; width: 100%; }
   .search-row input::placeholder { color: var(--text-dim); }
 
-  .tabs-row { display: flex; align-items: center; gap: 6px; padding: 14px 28px 0; overflow-x: auto; scrollbar-width: none; }
-  .tabs-row::-webkit-scrollbar { display: none; }
 
   .tab-chip {
     flex-shrink: 0; display: flex; align-items: center; gap: 6px; background: var(--surface-2);
@@ -152,15 +149,7 @@
   }
   .tab-chip:hover { color: var(--text); border-color: var(--brass-dim); }
   .tab-chip.active { border-color: var(--brass-dim); color: var(--brass); }
-  .tab-chip.add-chip { color: var(--brass); border-style: dashed; }
-  .tab-chip .chip-x { opacity: 0.5; font-size: 13px; line-height: 1; margin-left: 2px; }
-  .tab-chip .chip-x:hover { opacity: 1; color: var(--danger); }
 
-  .new-playlist-form { flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
-  .new-playlist-form input {
-    background: var(--surface-2); border: 1px solid var(--brass-dim); border-radius: 20px; padding: 6px 12px;
-    font-size: 12px; color: var(--text); outline: none; font-family: var(--font); width: 130px;
-  }
 
 
   .persist-note { font-size: 11px; color: var(--text-dim); margin: 0 28px 12px; line-height: 1.5; }
@@ -318,7 +307,6 @@
     body { padding: 12px 8px; }
     .side-head { padding: 20px 16px 12px; }
     .search-row { margin-left: 16px; margin-right: 16px; }
-    .tabs-row { padding-left: 16px; padding-right: 16px; }
     .selection-bar, .group-add-bar { flex-wrap: wrap; }
     .selection-bar span, .group-add-bar span { flex-basis: 100%; }
   }
