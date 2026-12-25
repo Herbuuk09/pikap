@@ -841,10 +841,30 @@
   const homeTop = document.createElement('div');
   homeTop.className = 'home-top';
   homeTop.innerHTML = `<div class="last-card"><div class="disc"></div><div class="last-info"><small></small><b></b><span></span></div><button class="last-play"><svg class="last-ring" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26"/><circle class="last-ring-fill" cx="29" cy="29" r="26" pathLength="100"/></svg><svg class="last-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"></svg></button></div>
-    <section><h2>Son çalınanlar</h2><div class="shelf"></div></section><section><h2>Gruplar</h2><div class="groups"></div></section><h2>Tüm parçalar</h2>`;
+    <section><h2>Son çalınanlar</h2><div class="shelf"></div></section><section><h2>Çalma Listelerin</h2><div class="groups"></div></section><h2>Tüm parçalar</h2>`;
   const lastCard = homeTop.querySelector('.last-card');
   const shelf = homeTop.querySelector('.shelf');
   const groupRow = homeTop.querySelector('.groups');
+  // Dokunmatikte satırlar kendiliğinden kayar; bilgisayarda fareyle tutup kaydırmayı bu sağlar.
+  function enableMouseDrag(row) {
+    let drag = null;
+    row.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button === 0) drag = { x: event.clientX, left: row.scrollLeft, moved: false };
+    });
+    row.addEventListener('pointermove', event => {
+      if (!drag) return;
+      if (!event.buttons) { drag = null; return; } // Düğme satırın dışında bırakılmış.
+      const distance = event.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(distance) < 6) return;
+        drag.moved = true;
+        row.setPointerCapture(event.pointerId); // Bırakınca alttaki kutu tıklanmış sayılmaz.
+      }
+      row.scrollLeft = drag.left - distance;
+    });
+    ['pointerup', 'pointercancel'].forEach(type => row.addEventListener(type, () => { drag = null; }));
+  }
+  [shelf, groupRow, tabsRow].forEach(enableMouseDrag);
   const DISC_COLORS = ['#c9982e', '#b0532f', '#7d8a4a', '#4f7f86', '#8c5a7c', '#b87d4b'];
   const discColor = track => DISC_COLORS[track.id % DISC_COLORS.length];
   let lastPosition = null; // { fileKey, time }: son dinlenen parçada kalınan yer

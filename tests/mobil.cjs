@@ -227,7 +227,7 @@ const port = 5299;
     // Ana sayfadaki grup kutuları: Tüm parçalar'ın üstünde, boş başlar, görsel eklenir
     const box1 = page.locator('.group-tile', { hasText: 'Yol' }), picture = () => box1.locator('.group-box').evaluate(node => node.style.backgroundImage);
     const headings = await page.locator('.home-top h2').allInnerTexts();
-    assert.deepEqual(headings.slice(-2), ['Gruplar', 'Tüm parçalar']);
+    assert.deepEqual(headings.slice(-2), ['Çalma Listelerin', 'Tüm parçalar']);
     assert.equal(await picture(), '');
     const png = Buffer.from(await page.evaluate(() => {
       const canvas = document.createElement('canvas'), paint = canvas.getContext('2d');
@@ -246,6 +246,27 @@ const port = 5299;
     await box1.locator('.group-box').tap({ position: { x: 20, y: 20 } });
     assert.match(await page.locator('.tab-chip.active').innerText(), /Yol/);
     assert.equal(await page.locator('.track-row').count(), 1);
+    // Kutular sığmayınca parmakla ve fareyle yana kayar; kaydırmak grubu açmaz
+    await nav('Ana Sayfa');
+    await page.evaluate(() => {
+      const row = document.querySelector('.groups');
+      for (let i = 0; i < 4; i++) row.prepend(row.firstChild.cloneNode(true));
+      row.scrollIntoView({ block: 'center' });
+    });
+    const scrolled = () => page.locator('.groups').evaluate(node => Math.round(node.scrollLeft));
+    const strip = await page.locator('.groups').boundingBox(), mid = strip.y + 40;
+    assert.equal(await scrolled(), 0);
+    await page.mouse.move(300, mid); await page.mouse.down(); await page.mouse.move(100, mid, { steps: 5 }); await page.mouse.up();
+    assert.equal(await scrolled(), 200, 'fareyle kayar');
+    await page.locator('.groups').evaluate(node => { node.scrollLeft = 0; });
+    const finger = await context.newCDPSession(page);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: mid }] });
+    for (let i = 1; i <= 8; i++) { await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300 - i * 25, y: mid }] }); await page.waitForTimeout(16); }
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await settle();
+    assert.ok(await scrolled() > 100, 'parmakla kayar');
+    assert.equal(await page.evaluate(() => document.body.dataset.view), 'home', 'kaydırmak grubu açmaz');
+    await page.locator('.groups').evaluate(node => { for (let i = 0; i < 4; i++) node.firstChild.remove(); });
     // Kutudan yeni grup; silinince görseli de silinir
     await nav('Ana Sayfa');
     await page.locator('.group-tile', { hasText: 'Yeni grup' }).tap();
