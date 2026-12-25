@@ -24,6 +24,8 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -46,7 +48,7 @@ import org.json.JSONObject;
 
 /** Arayüzü WebView içinde açar ve telefona özgü işleri sağlar. */
 public class MainActivity extends Activity {
-    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2;
+    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2, REQUEST_IMAGE = 4;
     static final int REQUEST_INSTALL = 3;
     private static final String STORAGE = "com.android.externalstorage.documents";
     static MainActivity current;
@@ -57,6 +59,7 @@ public class MainActivity extends Activity {
     private final ExecutorService copier = Executors.newSingleThreadExecutor();
     private WebView web;
     boolean pageReady;
+    private ValueCallback<Uri[]> imageCallback; // Sayfanın beklediği görsel seçimi
     private final Updater updater = new Updater(this);
     private final List<String> waiting = new ArrayList<>(); // Sayfa açılırken gelen çağrılar
 
@@ -96,6 +99,22 @@ public class MainActivity extends Activity {
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 recreate();
                 return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            /** Grup görseli seçimi: sayfadaki dosya girişi telefonun görsel ekranını açar. */
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (imageCallback != null) imageCallback.onReceiveValue(null);
+                imageCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), REQUEST_IMAGE);
+                    return true;
+                } catch (ActivityNotFoundException error) {
+                    android.util.Log.e("Pikap", "Görsel ekranı bulunamadı", error);
+                    imageCallback = null;
+                    return false;
+                }
             }
         });
         FrameLayout root = new FrameLayout(this);
@@ -229,6 +248,9 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         if (request == REQUEST_INSTALL) {
             updater.onPermissionResult();
+        } else if (request == REQUEST_IMAGE) {
+            if (imageCallback != null) imageCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            imageCallback = null;
         } else if (request == REQUEST_SONGS && result == RESULT_OK && data != null) {
             List<Uri> chosen = new ArrayList<>();
             ClipData clip = data.getClipData();

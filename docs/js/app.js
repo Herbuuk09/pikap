@@ -49,6 +49,7 @@
   let suppressNextClick = false;
   let searchTimer;
   let savedMembershipByFileKey = {};
+  const groupImages = new Map(); // Grup → küçük görsel (data: adresi)
   let libraryReady;
   const library = window.PikapLibrary; // mobil/web/mobile.js
 
@@ -71,7 +72,7 @@
 
   // ---------- Persistence helpers (graceful no-op if unavailable) ----------
 
-  const { storageGet, storageSet } = window.PikapStorage;
+  const { storageGet, storageSet, storageRemove } = window.PikapStorage;
 
   function persistLibraryState() {
     storageSet('playlists', playlists);
@@ -230,6 +231,7 @@
           Object.keys(membership).forEach(tid => membership[tid].delete(p.id));
           if (currentFilter === p.id) currentFilter = 'all';
           persistLibraryState();
+          removeGroupImage(p.id); // Numara yeni gruba verilebilir; eski görsel ona geçmesin.
           renderTabs();
           renderPlaylist();
         });
@@ -495,20 +497,21 @@
   clearSelectionBtn.onclick = clearSelection;
 
   function showCreateGroupForSelected() {
-    const ids = Array.from(selectedTrackIds);
-    if (!ids.length) return;
+    if (selectedTrackIds.size) showCreateGroup(Array.from(selectedTrackIds));
+  }
+  function showCreateGroup(ids) {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     const card = document.createElement('div');
     card.className = 'modal-card';
     const title = document.createElement('h2');
-    title.textContent = 'Seçilen parçalardan grup oluştur';
+    title.textContent = ids.length ? 'Seçilen parçalardan grup oluştur' : 'Yeni grup';
     title.className = 'group-modal-title';
     const input = document.createElement('input');
     input.type = 'text'; input.maxLength = 40; input.placeholder = 'Grup adı';
     input.className = 'group-modal-input';
     const info = document.createElement('p');
-    info.textContent = `${ids.length} parça bu gruba eklenecek.`;
+    info.textContent = ids.length ? `${ids.length} parça bu gruba eklenecek.` : 'Parçaları sonraki ekranda ekleyebilirsin.';
     info.className = 'group-modal-info';
     const actions = document.createElement('div'); actions.className = 'modal-actions';
     const cancel = document.createElement('button'); cancel.className='modal-btn modal-btn-secondary'; cancel.textContent='İptal';
@@ -518,7 +521,7 @@
       const name=input.value.trim(); if(!name){ input.focus(); return; }
       const p={id:playlistIdSeq++,name}; playlists.push(p);
       ids.forEach(id=>{ if(!membership[id]) membership[id]=new Set(); membership[id].add(p.id); });
-      persistLibraryState(); close(); currentFilter=libraryFilter=p.id; library.openLibrary();
+      persistLibraryState(); close(); openGroup(p.id);
     }
     function onKey(e){ if(e.key==='Escape') close(); if(e.key==='Enter' && document.activeElement===input) commit(); }
     cancel.onclick=close; create.onclick=commit; overlay.onclick=e=>{if(e.target===overlay)close()};
@@ -838,9 +841,10 @@
   const homeTop = document.createElement('div');
   homeTop.className = 'home-top';
   homeTop.innerHTML = `<div class="last-card"><div class="disc"></div><div class="last-info"><small></small><b></b><span></span></div><button class="last-play"><svg class="last-ring" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26"/><circle class="last-ring-fill" cx="29" cy="29" r="26" pathLength="100"/></svg><svg class="last-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"></svg></button></div>
-    <section><h2>Son çalınanlar</h2><div class="shelf"></div></section><h2>Tüm parçalar</h2>`;
+    <section><h2>Son çalınanlar</h2><div class="shelf"></div></section><section><h2>Gruplar</h2><div class="groups"></div></section><h2>Tüm parçalar</h2>`;
   const lastCard = homeTop.querySelector('.last-card');
   const shelf = homeTop.querySelector('.shelf');
+  const groupRow = homeTop.querySelector('.groups');
   const DISC_COLORS = ['#c9982e', '#b0532f', '#7d8a4a', '#4f7f86', '#8c5a7c', '#b87d4b'];
   const discColor = track => DISC_COLORS[track.id % DISC_COLORS.length];
   let lastPosition = null; // { fileKey, time }: son dinlenen parçada kalınan yer
@@ -883,6 +887,7 @@
     lastCard.querySelector('.last-icon').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
     lastCard.querySelector('button').setAttribute('aria-label', playing ? 'Duraklat' : 'Devam et');
     renderHomeProgress();
+    renderGroups();
 
     const others = recent.slice(1);
     shelf.parentElement.hidden = !others.length;
@@ -904,6 +909,102 @@
     }));
     shelf.scrollLeft = 0;
   }
+  // ---------- Ana sayfa: gruplar ----------
+
+  const imageKey = id => `group-image:${id}`;
+  function openGroup(id) {
+    currentFilter = libraryFilter = id;
+    library.openLibrary();
+  }
+  // Kutuda küçük görünür: küçültülmüş kopyası saklanır, özgün görsele dokunulmaz.
+  async function shrinkImage(file) {
+    const SIZE = 320;
+    const bitmap = await createImageBitmap(file);
+    const side = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#2a2119'; // Saydam görsellerin zemini
+    context.fillRect(0, 0, SIZE, SIZE);
+    context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
+    bitmap.close();
+    return canvas.toDataURL('image/jpeg', .85);
+  }
+  function setGroupImage(id, image) {
+    if (image) groupImages.set(id, image); else groupImages.delete(id);
+    groupRow.dataset.key = '';
+    renderGroups();
+  }
+  function removeGroupImage(id) {
+    storageRemove(imageKey(id));
+    setGroupImage(id, null);
+  }
+  function pickGroupImage(id) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.hidden = true;
+    input.onchange = async () => {
+      input.remove();
+      if (!input.files[0]) return;
+      try {
+        const image = await shrinkImage(input.files[0]);
+        if (!playlists.some(group => group.id === id)) return;
+        if (!await storageSet(imageKey(id), image)) throw new Error('Kayıt alanı dolu');
+        setGroupImage(id, image);
+      } catch (error) {
+        console.warn('Görsel eklenemedi', error);
+        persistNote.textContent = 'Görsel eklenemedi. Başka bir görsel dene.';
+        setTimeout(() => { persistNote.textContent = ''; }, 4000);
+      }
+    };
+    input.addEventListener('cancel', () => input.remove());
+    document.body.append(input); // iOS sayfada olmayan girişin seçimini kaybedebiliyor.
+    input.click();
+  }
+  function showGroupImageMenu(group) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal-card"><h2 class="group-modal-title"></h2><div class="modal-actions">
+      <button class="modal-btn modal-btn-secondary">Görseli kaldır</button><button class="modal-btn modal-btn-primary">Değiştir</button></div></div>`;
+    overlay.querySelector('h2').textContent = group.name;
+    overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
+    overlay.querySelector('.modal-btn-secondary').onclick = () => { overlay.remove(); removeGroupImage(group.id); };
+    overlay.querySelector('.modal-btn-primary').onclick = () => { overlay.remove(); pickGroupImage(group.id); };
+    document.body.append(overlay);
+  }
+  function groupTile(name, className, action) {
+    const tile = document.createElement('div'), open = document.createElement('button');
+    const box = document.createElement('div'), label = document.createElement('b');
+    tile.className = 'group-tile';
+    box.className = className;
+    label.textContent = name;
+    open.append(box, label);
+    open.onclick = action;
+    tile.append(open);
+    return { tile, box };
+  }
+  function renderGroups() {
+    const key = JSON.stringify(playlists.map(({ id, name }) => [id, name]));
+    if (groupRow.dataset.key === key) return;
+    groupRow.dataset.key = key;
+    const tiles = playlists.map(group => {
+      const { tile, box } = groupTile(group.name, 'group-box', () => openGroup(group.id));
+      const image = groupImages.get(group.id);
+      if (image) box.style.backgroundImage = `url("${image}")`;
+      const edit = document.createElement('button');
+      edit.className = 'group-image-btn';
+      edit.setAttribute('aria-label', `${group.name}: ${image ? 'görseli değiştir' : 'görsel ekle'}`);
+      edit.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19 5v14H5V5h14m0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4.9 8.9-3 3.9L9 13.1 6 17h12z"/></svg>';
+      edit.onclick = () => image ? showGroupImageMenu(group) : pickGroupImage(group.id);
+      tile.append(edit);
+      return tile;
+    });
+    const add = groupTile('Yeni grup', 'group-box group-new', () => showCreateGroup([]));
+    add.box.textContent = '+';
+    groupRow.replaceChildren(...tiles, add.tile);
+  }
+
   // Son dinlenen parça kaldığı yerden devam eder.
   function resumeLast() {
     if (homeTrackId !== currentTrackId) loadTrackById(homeTrackId, false, true, true);
@@ -1378,6 +1479,10 @@
     if (Array.isArray(savedPlaylists)) {
       playlists = savedPlaylists;
       playlistIdSeq = playlists.reduce((m, p) => Math.max(m, Number(p.id) || 0), 0) + 1;
+      for (const { id } of playlists) {
+        const image = await storageGet(imageKey(id));
+        if (typeof image === 'string' && image.startsWith('data:image/')) groupImages.set(id, image);
+      }
     }
     if (Number.isFinite(savedPosition?.time)) lastPosition = savedPosition;
     if (savedMembership && typeof savedMembership === 'object') savedMembershipByFileKey = savedMembership;

@@ -189,6 +189,7 @@ const port = 5299;
 
     // Uzun basma seçer, sonraki dokunuşlar seçime ekler, geri tuşu seçimi temizler
     const client = await context.newCDPSession(page);
+    await row(0).evaluate(node => node.scrollIntoView({ block: 'center' }));
     const box = await row(0).locator('.track-name').boundingBox();
     const point = { x: box.x + 20, y: box.y + 5 };
     const longPress = async () => {
@@ -206,6 +207,7 @@ const port = 5299;
     assert.equal(await page.locator('.track-row.selected').count(), 0);
 
     // Seçilenlerden grup
+    await row(0).evaluate(node => node.scrollIntoView({ block: 'center' }));
     const again = await row(0).locator('.track-name').boundingBox();
     point.y = again.y + 5;
     await longPress();
@@ -221,6 +223,45 @@ const port = 5299;
     await nav('Ana Sayfa');
     assert.equal(await page.locator('.track-row').count(), count);
     assert.equal(await page.locator('#nextBtn').isDisabled(), true);
+
+    // Ana sayfadaki grup kutuları: Tüm parçalar'ın üstünde, boş başlar, görsel eklenir
+    const box1 = page.locator('.group-tile', { hasText: 'Yol' }), picture = () => box1.locator('.group-box').evaluate(node => node.style.backgroundImage);
+    const headings = await page.locator('.home-top h2').allInnerTexts();
+    assert.deepEqual(headings.slice(-2), ['Gruplar', 'Tüm parçalar']);
+    assert.equal(await picture(), '');
+    const png = Buffer.from(await page.evaluate(() => {
+      const canvas = document.createElement('canvas'), paint = canvas.getContext('2d');
+      canvas.width = 900; canvas.height = 500;
+      paint.fillStyle = '#4f7f86'; paint.fillRect(0, 0, 900, 500);
+      paint.fillStyle = '#dba63c'; paint.arc(450, 250, 150, 0, 7); paint.fill();
+      return canvas.toDataURL().split(',')[1];
+    }), 'base64');
+    const pick = async (target, file) => { const chooser = page.waitForEvent('filechooser'); await target.tap(); await (await chooser).setFiles(file); };
+    await pick(box1.locator('.group-image-btn'), { name: 'bozuk.png', mimeType: 'image/png', buffer: Buffer.from('x') });
+    await page.waitForFunction(() => /Görsel eklenemedi/.test(document.getElementById('persistNote').textContent));
+    await pick(box1.locator('.group-image-btn'), { name: 'kapak.png', mimeType: 'image/png', buffer: png });
+    await page.waitForFunction(() => document.querySelector('.group-box').style.backgroundImage.startsWith('url("data:image/jpeg'));
+    assert.equal(await page.evaluate(() => document.body.dataset.view), 'home', 'görsel düğmesi grubu açmaz');
+    await box1.scrollIntoViewIfNeeded(); await settle(); await shot('5-gruplar');
+    await box1.locator('.group-box').tap({ position: { x: 20, y: 20 } });
+    assert.match(await page.locator('.tab-chip.active').innerText(), /Yol/);
+    assert.equal(await page.locator('.track-row').count(), 1);
+    // Kutudan yeni grup; silinince görseli de silinir
+    await nav('Ana Sayfa');
+    await page.locator('.group-tile', { hasText: 'Yeni grup' }).tap();
+    await page.fill('.group-modal-input', 'Geçici');
+    await page.tap('.modal-btn-primary');
+    assert.match(await page.locator('.tab-chip.active').innerText(), /Geçici/);
+    await nav('Ana Sayfa');
+    const temporary = page.locator('.group-tile', { hasText: 'Geçici' });
+    await pick(temporary.locator('.group-image-btn'), { name: 'kapak.png', mimeType: 'image/png', buffer: png });
+    await page.waitForFunction(() => Object.keys(localStorage).filter(key => key.includes('group-image')).length === 2);
+    await nav('Kitaplığın');
+    await page.locator('.tab-chip', { hasText: 'Geçici' }).locator('.chip-x').tap();
+    await page.tap('.modal-btn-primary');
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key.includes('group-image')).length), 1);
+    await nav('Ana Sayfa');
+    assert.equal(await temporary.count(), 0);
 
     // Aramadan çalınca sıra bütün parçalardır
     await nav('Ara');
@@ -271,6 +312,10 @@ const port = 5299;
     assert.equal(await page.evaluate(() => document.getElementById('audio').paused), true);
     assert.match(await heading(), / irem <b>!$/);
     assert.equal(await page.locator('.tab-chip', { hasText: 'Yol' }).count(), 1);
+    assert.match(await picture(), /^url\("data:image\/jpeg/, 'görsel yeniden açılınca durur');
+    await box1.locator('.group-image-btn').tap();
+    await page.tap('.modal-overlay .modal-btn-secondary');
+    assert.equal(await picture(), '', 'görsel kaldırılır');
     assert.equal(await page.locator('#playBtn').isEnabled(), true);
 
     await page.setViewportSize({ width: 800, height: 360 }); await settle();
