@@ -288,7 +288,6 @@
   .group-modal-title { font-family: var(--font); font-weight: 500; font-size: 19px; margin: 0 0 14px; }
   .group-modal-input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 9px 10px; color: var(--text); font: 13px var(--font); }
   .group-modal-info { font-size: 12px; color: var(--text-dim); margin: 9px 0 16px; }
-  .group-track-list { max-height: 55vh; overflow: auto; }
   input:focus-visible { outline-offset: 2px; }
   .track-sub { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
   @media (max-width: 420px) {

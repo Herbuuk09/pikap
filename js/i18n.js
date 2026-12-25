@@ -36,7 +36,7 @@
     'Eşleşen parça bulunamadı.': 'No matching songs.',
     '"{0}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.': 'Remove "{0}"? Its file in the Pikap folder is deleted too.', 'Parça listeden kaldırıldı ama dosyası silinemedi.': 'The song was removed, but its file could not be deleted.',
     '{0} parça seçildi': ['{0} song selected', '{0} songs selected'], '0 parça seçildi': '0 songs selected', 'Seçimi temizle': 'Clear selection', 'Seçilenlerden grup oluştur': 'Create group from selection',
-    'Parça Ekle': 'Add Songs', 'Ayrıntılar': 'Details', 'Diğer seçenekler': 'More options', 'Grubu sil': 'Delete group', 'Kapak ekle': 'Add cover', 'Kapak fotoğrafını değiştir': 'Change cover photo', 'Kaldır': 'Remove', 'Açıklama': 'Description', 'Grup adı yaz.': 'Enter a group name.', 'Önce alttaki Ekle düğmesiyle Pikap\'a şarkı ekle.': 'Add songs to Pikap first with the Add button below.',
+    'Parça Ekle': 'Add Songs', '{0}: gruba ekle': '{0}: add to group', '{0}: gruptan çıkar': '{0}: remove from group', 'Ayrıntılar': 'Details', 'Diğer seçenekler': 'More options', 'Grubu sil': 'Delete group', 'Kapak ekle': 'Add cover', 'Kapak fotoğrafını değiştir': 'Change cover photo', 'Kaldır': 'Remove', 'Açıklama': 'Description', 'Grup adı yaz.': 'Enter a group name.', 'Önce alttaki Ekle düğmesiyle Pikap\'a şarkı ekle.': 'Add songs to Pikap first with the Add button below.',
     'Seçilen parçalardan grup oluştur': 'Create a group from the selected songs', 'Yeni grup': 'New group', 'Grup adı': 'Group name', 'Grup oluştur': 'Create group', '{0} parça bu gruba eklenecek.': ['{0} song will be added to this group.', '{0} songs will be added to this group.'],
     
     // Parça düzenleme ve görseller

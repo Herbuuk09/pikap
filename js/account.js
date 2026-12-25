@@ -111,7 +111,7 @@
         ${tile('backup', T`Yedekleme`, T`OneDrive, Google Drive`, '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5 4.8 4.8 0 0 1 17.5 18"/><path d="M12 20v-8M9 14.500l3-3 3 3"/>')}
         ${tile('settings', T`Ayarlar`, T`Şifre, dil, güncelleme`, '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>')}
       </div>
-      <button type="button" class="account-signout">${T`Hesaptan çık`}</button>
+      <button type="button" class="account-signout">${svg('<path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h10M17 8.5l3.5 3.5-3.5 3.5"/>')}${T`Hesaptan çık`}</button>
     </div>`;
     const part = selector => overlay.querySelector(selector);
     const close = () => overlay.remove();

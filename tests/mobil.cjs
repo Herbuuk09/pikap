@@ -325,6 +325,13 @@ const port = 5299;
     await nav('Ana Sayfa');
     await page.locator('.group-tile', { hasText: 'Yeni grup' }).tap();
     assert.equal(await page.locator('.modal-overlay').count(), 0); assert.equal(await heading(), 'Yeni grup'); await settle(); await shot('5-grup-yeni');
+    // Parça Ekle: + hemen ekler, yeniden basınca çıkarır; kaydetme düğmesi yok
+    await page.tap('#groupAddTracksBtn'); assert.equal(await page.locator('.pick-row').count(), 3); assert.equal(await page.locator('.pick-card .edit-save-btn').count(), 0);
+    const plus = page.locator('.pick-btn'); await plus.nth(0).tap(); await plus.nth(2).tap(); await settle(); await shot('5-parca-ekle');
+    assert.deepEqual(await plus.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-pressed'))), ['true', 'false', 'true']); assert.equal(await page.locator('.pick-group').innerText(), 'Yeni grup · 2 parça');
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.pick-row')].every(row => row.lastChild.getBoundingClientRect().right <= innerWidth && row.lastChild.getBoundingClientRect().left >= row.children[4].getBoundingClientRect().right)), '+ en sağda');
+    await page.evaluate(() => PikapMobile.back()); assert.equal(await heading(), 'Yeni grup'); assert.equal(await page.locator('.track-row').count(), 2);
+    await page.tap('#groupAddTracksBtn'); await plus.nth(0).tap(); await plus.nth(2).tap(); await page.tap('.pick-card .stats-close'); assert.equal(await page.locator('.track-row').count(), 0);
     await nav('Ana Sayfa'); await page.locator('.group-new').first().tap(); assert.equal(await heading(), 'Yeni grup 2');
     await page.tap('#groupMoreBtn'); await settle(); await shot('5-grup-menu'); await page.tap('.menu-remove'); await page.tap('.modal-btn-primary'); assert.equal(await heading(), 'Kitaplığın');
     await page.locator('.group-grid .group-tile').nth(2).locator('.group-box').tap(); await page.tap('#groupDetailsBtn'); await page.fill('#detailName', 'Geçici');

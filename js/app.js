@@ -680,54 +680,56 @@
 
   selectionCreateGroupBtn.onclick = showCreateGroupForSelected;
 
+  // Bütün parçalar, listelerdeki düzenle; en sağdaki düğme hemen ekler, eklenmişse çıkarır.
   groupAddTracksBtn.onclick = () => {
-    const p = ownGroup();
-    if (!p) return;
+    const group = ownGroup();
+    if (!group) return;
     const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    const card = document.createElement('div');
-    card.className = 'modal-card stats-card';
-    const head = document.createElement('div');
-    head.className = 'stats-head';
-    const h2 = document.createElement('h2');
-    h2.textContent = T`Parça Ekle`;
-    const close = document.createElement('button');
-    close.className = 'stats-close';
-    close.textContent = '✕';
-    const list = document.createElement('div');
-    list.className = 'group-track-list';
-    const chosen = new Set();
-    tracks.forEach(t => {
-      const label = document.createElement('label');
-      label.className = 'popover-item';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = isInGroup(t, p.id);
-      if (cb.checked) chosen.add(t.id);
-      cb.onchange = () => cb.checked ? chosen.add(t.id) : chosen.delete(t.id);
-      const span = document.createElement('span');
-      span.textContent = t.artist ? `${t.title} — ${t.artist}` : t.title;
-      label.appendChild(cb); label.appendChild(span); list.appendChild(label);
-    });
-    if (!tracks.length) list.textContent = T`Önce alttaki Ekle düğmesiyle Pikap'a şarkı ekle.`;
-    const save = document.createElement('button');
-    save.hidden = !tracks.length;
-    save.className = 'edit-save-btn';
-    save.textContent = T`Kaydet`;
-    save.onclick = () => {
-      tracks.forEach(t => {
-        if (!membership[t.id]) membership[t.id] = new Set();
-        if (chosen.has(t.id)) membership[t.id].add(p.id);
-        else membership[t.id].delete(p.id);
-      });
-      persistLibraryState();
-      overlay.remove();
-      renderPlaylist();
-    };
-    close.onclick = () => overlay.remove();
-    head.appendChild(h2); head.appendChild(close);
-    card.appendChild(head); card.appendChild(list); card.appendChild(save);
-    overlay.appendChild(card); document.body.appendChild(overlay);
+    overlay.className = 'modal-overlay account-overlay';
+    overlay.innerHTML = `<div class="pick-card" role="dialog" aria-label="${T`Parça Ekle`}">
+      <div class="stats-head"><h2>${T`Parça Ekle`}</h2><button class="stats-close" aria-label="${T`Kapat`}">✕</button></div><p class="pick-group"></p></div>`;
+    const card = overlay.firstChild, list = tracks.slice(), watcher = watchChunks();
+    const showCount = () => { card.querySelector('.pick-group').textContent = `${group.name} · ${T`${list.filter(track => isInGroup(track, group.id)).length} parça`}`; };
+    function pickRow(track, index) {
+      const row = document.createElement('div'), button = document.createElement('button');
+      row.className = 'pick-row';
+      button.className = 'pick-btn';
+      const show = () => {
+        const added = isInGroup(track, group.id);
+        button.classList.toggle('added', added);
+        button.setAttribute('aria-pressed', String(added));
+        button.setAttribute('aria-label', added ? T`${track.title}: gruptan çıkar` : T`${track.title}: gruba ekle`);
+        button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${added ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5v14M5 12h14'}"/></svg>`;
+      };
+      button.onclick = () => {
+        const groups = membership[track.id] ||= new Set();
+        if (!groups.delete(group.id)) groups.add(group.id);
+        persistLibraryState();
+        show();
+        showCount();
+      };
+      show();
+      const cover = cell('track-cover', '');
+      paintCover(cover, track);
+      row.append(cell('pick-number', index + 1), cover, trackInfo(track), cell('track-album', track.album || '–'), cell('track-time', track.duration ? formatTime(track.duration) : '–'), button);
+      return row;
+    }
+    if (list.length) {
+      const head = document.createElement('div');
+      head.className = 'track-head pick-head';
+      head.append(...[0, 1, 2, 4].map(index => listHead.children[index].cloneNode(true)));
+      card.append(head);
+    } else card.append(cell('pick-empty', T`Önce alttaki Ekle düğmesiyle Pikap'a şarkı ekle.`));
+    for (let start = 0; start < list.length; start += CHUNK) {
+      const part = document.createElement('div'), rows = list.slice(start, start + CHUNK);
+      part.fill = () => { part.fill = null; part.style.height = ''; part.append(...rows.map((track, index) => pickRow(track, start + index))); };
+      if (start < CHUNK * 2) part.fill();
+      else { part.style.height = `${rows.length * ROW_HEIGHT}px`; watcher.observe(part); }
+      card.append(part);
+    }
+    showCount();
+    card.querySelector('.stats-close').onclick = () => { watcher.disconnect(); overlay.remove(); renderPlaylist(); };
+    document.body.append(overlay);
   };
 
   // ---------- Track list rendering ----------
@@ -788,11 +790,12 @@
 
   // Uzun listelerde satırlar yirmi beşer oluşturulur: ilk elli hemen, gerisi kaydırınca ekrana yaklaştıkça.
   const CHUNK = 25, ROW_HEIGHT = 57;
-  const chunkWatcher = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
+  const watchChunks = () => new IntersectionObserver((entries, watcher) => entries.forEach(({ target, isIntersecting }) => {
     if (!isIntersecting) return;
-    chunkWatcher.unobserve(target);
+    watcher.unobserve(target);
     target.fill?.();
   }), { rootMargin: '1500px 0px' });
+  const chunkWatcher = watchChunks();
   const addedDate = new Intl.DateTimeFormat(PikapText.language === 'tr' ? 'tr' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   function cell(className, text) {
     const node = document.createElement('span');
@@ -809,6 +812,21 @@
     const image = window.PikapImages.get(track.fileKey);
     node.style.setProperty('--disc', discColor(track));
     node.style.backgroundImage = image ? `url("${image}")` : '';
+  }
+
+  function trackInfo(track) {
+    const info = document.createElement('div'), name = document.createElement('div');
+    info.className = 'track-info';
+    name.className = 'track-name';
+    name.textContent = track.title;
+    info.append(name);
+    if (track.artist) {
+      const artist = document.createElement('div');
+      artist.className = 'track-artist';
+      artist.textContent = track.artist;
+      info.append(artist);
+    }
+    return info;
   }
 
   function trackRows(filtered, start, end) {
@@ -841,22 +859,9 @@
       const resting = document.createElement('span');
       resting.className = 'idx-resting';
       idx.appendChild(resting);
-      const info = document.createElement('div');
-      info.className = 'track-info';
-      const name = document.createElement('div');
-      name.className = 'track-name';
-      name.textContent = t.title;
-      info.appendChild(name);
-      if (t.artist) {
-        const artistEl = document.createElement('div');
-        artistEl.className = 'track-artist';
-        artistEl.textContent = t.artist;
-        info.appendChild(artistEl);
-      }
-
       const cover = cell('track-cover', '');
       paintCover(cover, t);
-      row.append(idx, cover, info, cell('track-album', t.album || '–'), cell('track-date', addedDate.format(t.dateAdded)), cell('track-time', t.duration ? formatTime(t.duration) : '–'));
+      row.append(idx, cover, trackInfo(t), cell('track-album', t.album || '–'), cell('track-date', addedDate.format(t.dateAdded)), cell('track-time', t.duration ? formatTime(t.duration) : '–'));
       paintRow(row, t.id === currentTrackId);
 
       if (openAddPopoverId === t.id) row.appendChild(renderAddPopover(t));

@@ -497,7 +497,21 @@ body.has-track:not(.player-open) .now-bar { display: flex; }
 .account-tile svg { color: var(--brass); margin-bottom: 10px; }
 .account-tile b { font-size: 15px; font-weight: 600; }
 .account-tile small { margin-top: 3px; font-size: 12px; line-height: 1.35; color: var(--text-dim); }
-.account-signout { min-height: 48px; margin-top: 12px; padding: 0 20px; background: none; border: 0; color: #f0a08a; font: 600 15px var(--font); }
+.account-signout { width: 100%; min-height: 50px; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; background: none; border: 1px solid rgba(240,160,138,.45); border-radius: 25px; color: #f0a08a; font: 600 15px var(--font); }
+.account-signout:active { background: rgba(240,160,138,.12); }
+.account-signout svg { width: 20px; height: 20px; }
+/* Gruba parça ekleme sayfası */
+.pick-card { box-sizing: border-box; min-height: 100%; max-width: 560px; margin: 0 auto; padding: 14px 10px 24px; }
+.pick-card .stats-head { margin: 0; padding-left: 10px; }
+.pick-card .stats-close { width: 48px; height: 48px; margin: 0; }
+.pick-group { margin: 0 10px 12px; font-size: 14px; color: var(--text-dim); overflow-wrap: anywhere; }
+.pick-empty { display: block; padding: 24px 10px; font-size: 15px; color: var(--text-dim); }
+:is(.pick-row, .pick-head) { display: grid; grid-template-columns: 20px 40px minmax(0, 1.8fr) minmax(0, 1fr) 34px 40px; align-items: center; gap: 0 9px; }
+.pick-row { min-height: 56px; padding: 3px 6px; }
+.pick-number { text-align: center; font-size: 13px; color: var(--text-dim); }
+.pick-btn { position: relative; justify-self: end; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: var(--glass); border: 1px solid var(--glass-line); color: var(--brass); }
+.pick-btn::after { content: ''; position: absolute; inset: -7px; }
+.pick-btn.added { background: var(--brass); border-color: var(--brass); color: #1a1408; }
 .settings-card { text-align: center; }
 .settings-card .account-login { margin-top: 0; padding-top: 0; border-top: 0; }
 @media (max-height: 620px) { .account-record { width: 160px; height: 160px; } .account-record.plain { width: 140px; height: 140px; margin: 10px 0; } .account-record:not(.plain) .account-disc .avatar { width: 74px; height: 74px; font-size: 30px; } }
