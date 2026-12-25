@@ -56,6 +56,20 @@ require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
   await page.locator('.lyrics-body > *').nth(13).evaluate(node => node.click());
   await page.waitForFunction(() => document.getElementById('audio').currentTime >= 13);
   await page.waitForTimeout(1600);
+  // Söylenen satır kalın ve büyük; öteki satırların yeri oynamaz, uzun satır taşmaz
+  const look = await page.evaluate(() => {
+    const row = document.querySelector('.lyrics-body .active'), span = row.firstChild, words = span.textContent, style = getComputedStyle(span), rows = [...row.parentElement.children];
+    const measure = () => rows.map(node => node.offsetTop).join();
+    const long = 'Bu satır telefonda iki ya da üç satıra bölünecek kadar uzun yazılmış bir söz satırı olsun';
+    span.textContent = row.dataset.words = long;
+    const before = measure();
+    row.classList.remove('active'); const after = measure(); row.classList.add('active');
+    span.style.transition = 'none';
+    const fits = span.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1;
+    span.style.transition = ''; span.textContent = row.dataset.words = words;
+    return { weight: style.fontWeight, other: getComputedStyle(rows.find(node => node !== row).firstChild).fontWeight, scale: style.scale, still: before === after, fits };
+  });
+  assert.deepEqual({ ...look, scale: Number(look.scale) > 1 }, { weight: '700', other: '500', scale: true, still: true, fits: true });
   const place = await page.locator('.lyrics-body .active').boundingBox();
   assert.ok(place.y > 150 && place.y < 550, `söylenen satır ekranda: ${place.y}`);
   await page.shot('s-5-takip');

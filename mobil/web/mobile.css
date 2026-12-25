@@ -102,8 +102,13 @@ body:not(.has-track) .player-tools { display: none; }
 .lyrics-note { margin: 4px 0 14px; font-size: 15px; color: var(--text-dim); }
 .lyrics-add { background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); }
 .lyrics-body p:not(.lyrics-note), .lyrics-body > button:not(.modal-btn) { display: block; width: 100%; min-height: 1.5em; margin: 0; padding: 5px 0; background: none; border: 0; text-align: left; font: 500 18px/1.5 var(--font); color: var(--text); overflow-wrap: anywhere; }
-.lyrics.timed .lyrics-body > button { padding: 8px 0; font-weight: 700; font-size: 20px; line-height: 1.35; color: var(--text-dim); transition: color .2s; }
+.lyrics.timed .lyrics-body > button { display: grid; padding: 9px 0; font-size: 20px; line-height: 1.35; color: var(--text-dim); transition: color .2s; }
+.lyrics.timed .lyrics-body > button > span, .lyrics.timed .lyrics-body > button::after { grid-area: 1 / 1; width: 86%; }
+.lyrics.timed .lyrics-body > button > span { align-self: center; transform-origin: left center; transition: scale .25s cubic-bezier(.2,0,0,1); }
+.lyrics.timed .lyrics-body > button::after { content: attr(data-words); font-weight: 700; visibility: hidden; }
 .lyrics.timed .lyrics-body > button.active { color: var(--brass); }
+.lyrics.timed .lyrics-body > button.active > span { font-weight: 700; scale: 1.16; }
+@media (prefers-reduced-motion: reduce) { .lyrics.timed .lyrics-body > button > span { transition: none; } }
 .lyrics-find { margin: 0 8px 8px 0; background: rgba(var(--accent),.16); border: 1px solid rgba(var(--accent),.4); color: var(--brass-light); }
 .lyrics-find:disabled { opacity: .6; }
 .lyrics-sync { margin: 0 0 8px; background: rgba(var(--accent),.16); border: 1px solid rgba(var(--accent),.4); color: var(--brass-light); }

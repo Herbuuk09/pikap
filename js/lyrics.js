@@ -147,7 +147,13 @@
     }
     const rows = lines.map(line => {
       const row = document.createElement(line.time === undefined ? 'p' : 'button');
-      row.textContent = line.text || (line.time === undefined ? '' : '♪');
+      const words = line.text || (line.time === undefined ? '' : '♪');
+      if (line.time === undefined) row.textContent = words;
+      else { // Kalın hâlinin yeri baştan ayrılır (data-words); satır büyüyünce alttakiler oynamaz.
+        const span = document.createElement('span');
+        span.textContent = row.dataset.words = words;
+        row.append(span);
+      }
       if (line.time !== undefined) row.onclick = () => { touched = 0; window.PikapPlayer.seek(line.time); };
       return row;
     });
