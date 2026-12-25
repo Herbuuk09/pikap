@@ -57,7 +57,7 @@ require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.tap('[data-picture="photo"]')]);
     await chooser.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: png }); await page.waitForSelector('.welcome .has-photo');
     await page.tap('.welcome-skip'); await page.waitForSelector('.welcome', { state: 'detached' });
-    assert.match(await page.locator('#viewTitle').innerText(), / deniz k!$/); assert.ok(await page.locator('#accountBtn.has-photo').count()); await page.shot('h-9-ana-sayfa');
+    assert.match(await page.locator('#viewTitle').innerText(), / deniz k!$/); assert.ok(await page.locator('#accountBtn.has-photo').count()); assert.deepEqual(await page.evaluate(() => { const button = document.getElementById('accountBtn'), look = () => getComputedStyle(button), size = look().backgroundSize; button.classList.replace('has-photo', 'has-disc'); const image = button.style.backgroundImage; button.style.backgroundImage = ''; button.style.setProperty('--disc', 'red'); const disc = look().backgroundImage.startsWith('radial'); button.style.setProperty('--disc', ''); button.classList.replace('has-disc', 'has-photo'); button.style.backgroundImage = image; return [size, disc]; }), ['cover', true], 'altın zemin fotoğrafı ve plağı bozmaz'); await page.shot('h-9-ana-sayfa');
     await page.reload(); await page.waitForTimeout(400); assert.equal(await page.locator('.welcome').count(), 0, 'yenileme şifre sormaz');
 
     // Şarkılar ve görünüm

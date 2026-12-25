@@ -270,7 +270,7 @@ button.avatar:active { background: var(--surface-3); }
 .title-text { flex: 1; min-width: 0; }
 .title-text .track-title { margin-left: -1px; } /* Büyük harfin iç boşluğu daha geniştir; iki satır aynı çizgiden başlasın. */
 /* Ana sayfanın üstündeki düğmeler de Eklenenler kutusu gibi altın tonludur; seçili olan dolu görünür. */
-.group-added, .tab-chip, #accountBtn { background: linear-gradient(140deg, rgba(var(--accent),.38), #33241a); border-color: rgba(var(--accent),.33); color: var(--brass-light); }
+.group-added, .tab-chip, #accountBtn:not(.has-photo, .has-disc) { background: linear-gradient(140deg, rgba(var(--accent),.38), #33241a); border-color: rgba(var(--accent),.33); color: var(--brass-light); }
 .group-added { display: grid; place-items: center; }
 .tab-chip.active { border-color: var(--brass); color: #1a1408; }
 .tab-chip > .bubble { background: var(--brass); box-shadow: none; }
