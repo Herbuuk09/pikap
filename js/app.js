@@ -841,9 +841,10 @@
   const homeTop = document.createElement('div');
   homeTop.className = 'home-top';
   homeTop.innerHTML = `<div class="last-card"><div class="disc"></div><div class="last-info"><small></small><b></b><span></span></div><button class="last-play"><svg class="last-ring" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26"/><circle class="last-ring-fill" cx="29" cy="29" r="26" pathLength="100"/></svg><svg class="last-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"></svg></button></div>
-    <section><h2>Son çalınanlar</h2><div class="shelf"></div></section><section><h2>Çalma Listelerin</h2><div class="groups"></div></section><h2>Tüm parçalar</h2>`;
+    <section><h2>Son çalınanlar</h2><div class="shelf"></div></section><section><h2>Çalma Listelerin</h2><div class="groups"></div></section><section><h2>En çok dinlediklerin</h2><div class="shelf most-played"></div></section><h2>Tüm parçalar</h2>`;
   const lastCard = homeTop.querySelector('.last-card');
   const shelf = homeTop.querySelector('.shelf');
+  const mostPlayed = homeTop.querySelector('.most-played');
   const groupRow = homeTop.querySelector('.groups');
   // Dokunmatikte satırlar kendiliğinden kayar; bilgisayarda fareyle tutup kaydırmayı bu sağlar.
   function enableMouseDrag(row) {
@@ -864,7 +865,7 @@
     });
     ['pointerup', 'pointercancel'].forEach(type => row.addEventListener(type, () => { drag = null; }));
   }
-  [shelf, groupRow, tabsRow].forEach(enableMouseDrag);
+  [shelf, groupRow, mostPlayed, tabsRow].forEach(enableMouseDrag);
   const DISC_COLORS = ['#c9982e', '#b0532f', '#7d8a4a', '#4f7f86', '#8c5a7c', '#b87d4b'];
   const discColor = track => DISC_COLORS[track.id % DISC_COLORS.length];
   let lastPosition = null; // { fileKey, time }: son dinlenen parçada kalınan yer
@@ -909,26 +910,36 @@
     renderHomeProgress();
     renderGroups();
 
-    const others = recent.slice(1);
-    shelf.parentElement.hidden = !others.length;
-    const key = JSON.stringify(others.map(({ id, title, artist }) => [id, title, artist]));
-    if (shelf.dataset.key === key) return;
-    shelf.dataset.key = key;
-    shelf.replaceChildren(...others.map(other => {
+    fillShelf(shelf, recent.slice(1), track => track.artist);
+    renderMostPlayed();
+  }
+  // Toplam dinleme süresine göre sıralanır; birkaç saniye bakılıp geçilenler sayılmaz.
+  function renderMostPlayed() {
+    const most = tracks.filter(track => track.totalListeningSeconds >= 10)
+      .sort((a, b) => b.totalListeningSeconds - a.totalListeningSeconds).slice(0, 10);
+    fillShelf(mostPlayed, most, ({ totalListeningSeconds: seconds }) => seconds < 60 ? '1 dk\'dan az' : `${Math.floor(seconds / 60)} dk`);
+  }
+  function fillShelf(row, list, detail) {
+    row.parentElement.hidden = !list.length;
+    const key = JSON.stringify(list.map(track => [track.id, track.title, detail(track)]));
+    if (row.dataset.key === key) return;
+    row.dataset.key = key;
+    row.replaceChildren(...list.map(track => {
       const item = document.createElement('button');
       const disc = document.createElement('div');
       disc.className = 'disc';
-      disc.style.setProperty('--disc', discColor(other));
+      disc.style.setProperty('--disc', discColor(track));
       const title = document.createElement('b');
-      title.textContent = other.title;
-      const artist = document.createElement('span');
-      artist.textContent = other.artist;
-      item.append(disc, title, artist);
-      item.onclick = () => playFromList(other.id);
+      title.textContent = track.title;
+      const note = document.createElement('span');
+      note.textContent = detail(track);
+      item.append(disc, title, note);
+      item.onclick = () => playFromList(track.id);
       return item;
     }));
-    shelf.scrollLeft = 0;
+    row.scrollLeft = 0;
   }
+
   // ---------- Ana sayfa: gruplar ----------
 
   const imageKey = id => `group-image:${id}`;
@@ -1108,6 +1119,7 @@
     if (!track || elapsedSec <= 0) return;
     track.totalListeningSeconds += elapsedSec;
     persistTrack(track);
+    renderMostPlayed();
     const entry = { fileKey: track.fileKey, title: track.title, artist: track.artist || '', album: track.album || '', ts: Date.now(), seconds: elapsedSec };
     playLog.push(entry);
     if (playLog.length > 5000) playLog.splice(0, playLog.length - 5000);

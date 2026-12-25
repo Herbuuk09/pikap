@@ -80,7 +80,7 @@ const port = 5299;
     assert.match(await heading(), /^(Günaydın|İyi günler|İyi akşamlar|İyi geceler)!$/);
     assert.deepEqual(await page.evaluate(() => [4, 5, 12, 18, 23].map(hour => PikapAccount.greeting(hour))), ['İyi geceler!', 'Günaydın!', 'İyi günler!', 'İyi akşamlar!', 'İyi geceler!']);
     assert.equal(await page.locator('.last-info small').innerText(), 'Dinlemeye başla');
-    assert.equal(await page.locator('.shelf').isVisible(), false, 'henüz bir şey çalınmadı');
+    assert.equal(await page.locator('.shelf:visible').count(), 0, 'henüz bir şey çalınmadı');
     await page.tap('#accountBtn');
     await page.fill('.account-card input', '  irem <b> ');
     await shot('2-hesap');
@@ -226,8 +226,25 @@ const port = 5299;
 
     // Ana sayfadaki grup kutuları: Tüm parçalar'ın üstünde, boş başlar, görsel eklenir
     const box1 = page.locator('.group-tile', { hasText: 'Yol' }), picture = () => box1.locator('.group-box').evaluate(node => node.style.backgroundImage);
+    // En çok dinlenenler: süreye göre sıralı, dokununca çalar
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('pikap:tracks-v2')), seconds = [30, 300, 5];
+      Object.values(saved.tracks).sort((a, b) => a.id - b.id).forEach((track, index) => { track.totalListeningSeconds = seconds[index] || 0; });
+      if (!document.getElementById('audio').paused) document.getElementById('audio').pause();
+      window.addEventListener('pagehide', () => localStorage.setItem('pikap:tracks-v2', JSON.stringify(saved)));
+    });
+    await page.reload();
+    await page.waitForFunction(total => document.querySelectorAll('.track-row').length === total, count);
+    const most = page.locator('.most-played button');
+    assert.deepEqual(await most.locator('span').allInnerTexts(), ['5 dk', "1 dk'dan az"], 'çok az dinlenen girmez');
+    assert.equal(await most.first().locator('b').innerText(), await row(1).locator('.track-name').innerText());
+    await most.first().scrollIntoViewIfNeeded(); await settle(); await shot('5-en-cok');
+    await most.first().tap();
+    assert.equal(await playerOpen(), true);
+    await isPlayingRow(1);
+    await page.tap('#playerClose');
     const headings = await page.locator('.home-top h2').allInnerTexts();
-    assert.deepEqual(headings.slice(-2), ['Çalma Listelerin', 'Tüm parçalar']);
+    assert.deepEqual(headings.slice(-3), ['Çalma Listelerin', 'En çok dinlediklerin', 'Tüm parçalar']);
     assert.equal(await picture(), '');
     const png = Buffer.from(await page.evaluate(() => {
       const canvas = document.createElement('canvas'), paint = canvas.getContext('2d');

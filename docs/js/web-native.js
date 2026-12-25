@@ -2,7 +2,7 @@
 // Şarkılar IndexedDB'de, yani uygulamanın telefondaki kendi deposunda durur; hiçbir yere gönderilmez.
 (() => {
   'use strict';
-  const VERSION = '1.5.1';
+  const VERSION = '1.6.0';
   const agent = navigator.userAgent;
   const isApple = /iPhone|iPad|iPod/.test(agent) || (agent.includes('Macintosh') && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
