@@ -292,7 +292,6 @@
     function render() {
       document.body.dataset.view = view;
       document.body.classList.toggle('player-open', playerOpen);
-      document.getElementById('viewTitle').textContent = view === 'home' ? window.PikapAccount.greeting() : VIEWS[view][0];
       buttons.forEach(([name, button]) => {
         const active = !playerOpen && name === view;
         button.classList.toggle('active', active);
@@ -304,12 +303,18 @@
       view = name;
       playerOpen = false;
       render();
+      document.getElementById('viewTitle').textContent = view === 'home' ? window.PikapAccount.greeting() : VIEWS[view][0];
       window.PikapPlayer.setView(name, group);
     }
     function openPlayer() {
       document.activeElement?.blur(); // Arama klavyesini kapatır.
       if (!playerOpen) document.getElementById('deck').scrollTop = 0;
       playerOpen = true;
+      render();
+    }
+    // Altta duran sayfa olduğu gibi kalır: açık grup, arama ve kaydırılan yer.
+    function closePlayer() {
+      playerOpen = false;
       render();
     }
     info.onclick = openPlayer;
@@ -319,10 +324,10 @@
     // Basılı tutulan düğmede baloncuğun silik hali belirir.
     dock.addEventListener('pointerdown', event => event.target.closest('button')?.classList.add('pressing'));
     ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => dock.querySelectorAll('.pressing').forEach(button => button.classList.remove('pressing'))));
-    document.getElementById('playerClose').onclick = () => go('home');
+    document.getElementById('playerClose').onclick = closePlayer;
     go('home');
     return {
-      go, openPlayer, atHome: () => view === 'home' && !playerOpen,
+      go, openPlayer, closePlayer, atHome: () => view === 'home',
       update({ track, playing: now, canNavigate }) {
         document.body.classList.toggle('has-track', Boolean(track));
         title.textContent = track?.title || '';
@@ -370,8 +375,9 @@
       const welcome = window.PikapWelcome.back();
       if (welcome !== null) return welcome;
       if (document.querySelector('.popover')) { document.body.click(); return true; }
+      if (document.body.classList.contains('player-open')) { ui.closePlayer(); return true; }
       if (document.getElementById('selectionBar').classList.contains('show')) { document.getElementById('clearSelectionBtn').click(); return true; }
-      if (!document.body.classList.contains('player-open') && !document.getElementById('groupBack').hidden) { document.getElementById('groupBack').click(); return true; }
+      if (!document.getElementById('groupBack').hidden) { document.getElementById('groupBack').click(); return true; }
       if (!ui.atHome()) { ui.go('home'); return true; }
       return false;
     }

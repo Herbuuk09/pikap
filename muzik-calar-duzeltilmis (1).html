@@ -113,8 +113,8 @@
     <div class="side">
       <div class="side-head">
         <button class="icon-btn" id="groupBack" aria-label="Geri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span id="groupCover" hidden></span>
         <h1 id="viewTitle">Ana Sayfa</h1>
-        <button class="icon-btn" id="groupDelete" aria-label="Listeyi sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
       </div>
       <div class="account-row">
         <button class="avatar" id="accountBtn" aria-label="Hesap"></button>
@@ -132,9 +132,11 @@
         <button id="selectionKindBtn">Kategorisini değiştir</button>
         <button class="primary" id="selectionCreateGroupBtn">Seçilenlerden grup oluştur</button>
       </div>
-      <div class="group-add-bar" id="groupAddBar">
-        <span>Bu gruba mevcut parçaları ekleyin</span>
-        <button class="primary" id="groupAddTracksBtn">Mevcut parçaları ekleyin</button>
+      <div class="group-bar" id="groupBar">
+        <p id="groupNote"></p>
+        <button class="primary" id="groupAddTracksBtn"><span>Parça Ekle</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="groupDetailsBtn">Ayrıntılar</button>
+        <button class="group-more" id="groupMoreBtn" aria-label="Diğer seçenekler" aria-haspopup="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
 
       <p class="persist-note" id="persistNote" role="status"></p>

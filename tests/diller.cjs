@@ -95,10 +95,10 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await check('grup');
     await page.tap('#groupAddTracksBtn'); await check('gruba-ekle'); await back();
     await page.tap('#groupBack'); await check('kitaplik');
-    await page.locator('.group-grid .group-new').tap(); await check('yeni-liste');
-    await page.fill('.group-modal-input', 'B'); await page.tap('.modal-btn-primary'); await check('bos-liste');
-    await page.tap('#groupDelete'); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
-    await nav(0); await account(page, 'stats'); await check('istatistik'); await closeAll(page);
+    await page.locator('.group-grid .group-new').tap(); await check('bos-liste');
+    await page.tap('#groupDetailsBtn'); await page.fill('#detailName', ''); await page.tap('.details-card .modal-btn-primary'); await check('ayrintilar'); await page.fill('#detailName', 'B'); await page.fill('#detailNote', 'C'); await page.tap('.details-card .modal-btn-primary');
+    await page.tap('#groupMoreBtn'); await check('grup-menusu'); await page.tap('.menu-remove'); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
+    await nav(0); await page.evaluate(() => PikapPlayer.openStats()); await check('istatistik'); await closeAll(page);
     await nav(1); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await back(); await page.tap('.kind-podcast'); await check('podcast-yok'); await back(); await page.tap('.kind-song'); await check('tum-sarkilar'); await back(); await page.tap('.kind-book'); await check('tum-kitaplar'); await back(); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
     assert.equal(await page.locator('.track-row').count(), 1, 'aramada büyük/küçük ve ı/i farkı yok');
     await nav(0);

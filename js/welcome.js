@@ -335,7 +335,7 @@
       show();
       rows.append(button);
     });
-    card.append(section(T`Uygulama rengi`, colorRow()), section(T`Pikap gövdesi`, bodyRow()), section(T`Ana sayfada göster`, rows));
+    card.append(section(T`Uygulama rengi`, colorRow()), section(T`Pikap gövdesi`, bodyRow()), section(T`Ana sayfadaki bölümler`, el('p', 'sound-hint', T`Kapattığın bölüm ana sayfada görünmez.`), rows));
   }
   async function openLogin() {
     const account = await storageGet('account') || { remember: true, password: null }, { card, close } = sheet(T`Şifre ve giriş`, 'login-card');

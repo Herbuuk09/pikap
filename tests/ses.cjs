@@ -97,7 +97,7 @@ require('./ortak.cjs')(5297, 'Ses kontrolleri', async ({ open, errors }) => {
   await time(1); await page.tap('#repeatBtn');
 
   // Ayarlar: kapatılınca eşitleme hemen, geçiş sonraki parçada bırakılır
-  await page.tap('#playerClose'); await account(page, 'sound');
+  await page.tap('#playerClose'); await page.locator('.mobile-nav button').first().tap(); await account(page, 'sound');
   await page.waitForTimeout(300); await page.shot('s-1-ses-ayarlari');
   await page.tap('.set-normalize');
   await until(() => document.getElementById('audio').volume === 1);

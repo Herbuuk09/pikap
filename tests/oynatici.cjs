@@ -146,19 +146,22 @@ const port = 5298;
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').currentTime < 5);
 
     // Eklenenler: ilk sırada, silinemez, bütün parçalar içinde
-    await page.tap('#playerClose');
+    await page.tap('#playerClose'); await page.locator('.mobile-nav button').first().tap();
     assert.equal(await page.locator('.group-tile b').first().innerText(), 'Eklenenler');
-    assert.equal(await page.locator('.group-tile').first().locator('.group-image-btn').count(), 0);
     assert.equal(await page.locator('.track-row').count(), 0, 'ana sayfada parça listesi yok');
     await page.locator('.group-tile').first().locator('.group-box').tap();
     assert.equal(await page.locator('#viewTitle').innerText(), 'Eklenenler');
-    for (const hidden of ['#groupDelete', '#groupAddBar']) assert.equal(await page.locator(hidden).isVisible(), false, hidden);
+    for (const hidden of ['#groupBar']) assert.equal(await page.locator(hidden).isVisible(), false, hidden);
     assert.equal(await page.locator('.track-row').count(), 3);
+    assert.deepEqual((await page.locator('.track-head > span').allInnerTexts()).map(text => text.trim()), ['#', 'Başlık', 'Albüm', 'Eklenme', '']);
+    const cells = page.locator('.track-row').first();
+    assert.match(await cells.locator('.track-date').innerText(), /^\d{1,2} \p{L}+ 20\d\d$/u); assert.match(await cells.locator('.track-time').innerText(), /^\d+:\d\d$/);
+    assert.equal(await page.locator('.track-cover').evaluateAll(nodes => nodes.filter(node => node.style.backgroundImage.includes('data:image')).length), 1, 'görseli olan parçada görsel, ötekilerde plak');
     await page.waitForTimeout(450); await shot('b-3-eklenenler');
     await page.locator('.track-row', { hasText: second }).locator('.track-name').tap();
 
     // Ses ayarı ve görsel yeniden açılınca durur
-    await page.tap('#playerClose');
+    await page.tap('#playerClose'); await page.locator('.mobile-nav button').first().tap();
     await page.tap('#accountBtn'); await page.waitForTimeout(200); await shot('p-5-hesap');
     await page.tap('.account-sound'); await page.tap('.set-normalize');
     assert.equal(await page.locator('.set-normalize').getAttribute('aria-checked'), 'false');
@@ -173,7 +176,7 @@ const port = 5298;
     // Yedekleme: OneDrive yoksa başka yol sunar; geri yükleyince beğeni, görsel ve ad geri gelir
     const openBackup = async () => { await account(page, 'backup'); await page.waitForFunction(() => document.querySelector('.backup-note').textContent); };
     const note = text => page.waitForFunction(text => document.querySelector('.backup-note').textContent.includes(text), text);
-    await page.tap('#playerClose');
+    await page.tap('#playerClose'); await page.locator('.mobile-nav button').first().tap();
     await openBackup();
     assert.match(await page.locator('.backup-songs').innerText(), /MB/);
     await note('Henüz yedek almadın'); await page.waitForTimeout(200); await shot('y-1-yedek');

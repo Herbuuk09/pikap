@@ -171,7 +171,7 @@ require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
   await page.setViewportSize({ width: 390, height: 800 });
 
   // Yedeğe girer, yeniden açılınca durur
-  await page.tap('#playerClose'); await account(page, 'backup'); await page.tap('[data-cloud="drive"]');
+  await page.tap('#playerClose'); await page.locator('.mobile-nav button').first().tap(); await account(page, 'backup'); await page.tap('[data-cloud="drive"]');
   await page.waitForFunction(() => window.lastBackup);
   const backup = JSON.parse(await page.evaluate(() => window.lastBackup.data)).lyrics;
   assert.equal(Object.values(backup).filter(Boolean).length, 2);
