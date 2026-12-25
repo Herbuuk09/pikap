@@ -12,7 +12,7 @@
 /* --dock: alttaki yüzen panelin kapladığı yer. */
 body { --dock: 92px; }
 body.has-track { --dock: 164px; }
-.player-open :is(.deck, .toast) { --dock: 92px; } /* Oynatıcıda çalma şeridi yok; alttaki listenin boşluğu değişmez ki yeri kaymasın */
+.player-open :is(.deck, .toast) { --dock: 12px; } /* Parça sayfasında alttaki panel yok; arkadaki listenin boşluğu değişmez ki yeri kaymasın */
 html, body { height: 100%; min-height: 0; overflow: hidden; }
 * { -webkit-tap-highlight-color: transparent; scrollbar-width: none; }
 ::-webkit-scrollbar { display: none; }
@@ -238,11 +238,11 @@ button.avatar:active { background: var(--surface-3); }
 .last-info b { font-size: 18px; font-weight: 700; margin: 3px 0 1px; }
 .last-bar { height: 4px; margin-top: 12px; border-radius: 4px; background: rgba(255,236,204,.12); overflow: hidden; }
 .last-bar i { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--brass); }
-.last-play { position: relative; width: 58px; height: 58px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--brass); }
+.last-play { position: relative; width: 58px; height: 58px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(140deg, rgba(var(--accent),.38), #33241a); color: var(--brass-light); } /* Çerçevesi ilerleme halkasıdır */
 /* Halka, parçanın neresinde kalındığını gösterir. */
-.last-ring { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: rgba(255,236,204,.12); stroke-width: 4; }
+.last-ring { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: rgba(var(--accent),.3); stroke-width: 4; }
 .last-ring-fill { stroke: var(--brass); stroke-linecap: round; }
-.last-play:active { background: rgba(var(--accent),.2); }
+.last-play:active { filter: brightness(1.2); }
 .shelf { display: flex; gap: 14px; margin: 0 -10px; padding: 0 18px 8px; overflow-x: auto; overscroll-behavior-x: contain; }
 .shelf button { width: 104px; flex-shrink: 0; padding: 0; background: none; border: 0; color: var(--text); font: inherit; }
 .shelf b { font-size: 14px; margin-top: 9px; }
@@ -269,7 +269,11 @@ button.avatar:active { background: var(--surface-3); }
 .title-row { width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
 .title-text { flex: 1; min-width: 0; }
 .title-text .track-title { margin-left: -1px; } /* Büyük harfin iç boşluğu daha geniştir; iki satır aynı çizgiden başlasın. */
-.group-added { display: grid; place-items: center; background: linear-gradient(140deg, rgba(var(--accent),.38), #33241a); border-color: rgba(var(--accent),.33); color: var(--brass-light); }
+/* Ana sayfanın üstündeki düğmeler de Eklenenler kutusu gibi altın tonludur; seçili olan dolu görünür. */
+.group-added, .tab-chip, #accountBtn { background: linear-gradient(140deg, rgba(var(--accent),.38), #33241a); border-color: rgba(var(--accent),.33); color: var(--brass-light); }
+.group-added { display: grid; place-items: center; }
+.tab-chip.active { border-color: var(--brass); color: #1a1408; }
+.tab-chip > .bubble { background: var(--brass); box-shadow: none; }
 .group-added svg { width: 56px; height: 56px; }
 
 /* Dil */
@@ -353,7 +357,10 @@ button.avatar:active { background: var(--surface-3); }
 .dock { position: fixed; inset: auto 10px 10px; z-index: 40; display: flex; flex-direction: column; gap: 8px; }
 .now-bar, .mobile-nav { box-shadow: var(--glass-shine), 0 10px 28px -8px rgba(0,0,0,.6); }
 .now-bar { position: relative; display: none; align-items: center; gap: 4px; padding: 6px 8px 6px 18px; border-radius: 20px; overflow: hidden; overflow: clip; overflow-clip-margin: 1px; touch-action: pan-y; } /* Çizgi alt kenarın üstünde durur */
-body.has-track:not(.player-open) .now-bar { display: flex; }
+body.has-track .now-bar { display: flex; }
+.dock { transition: transform .32s cubic-bezier(.2,.8,.25,1), visibility .32s; }
+.player-open .dock { visibility: hidden; transform: translateY(calc(100% + 24px)); }
+@media (prefers-reduced-motion: reduce) { .dock { transition: none; } }
 .now-line { position: absolute; inset: auto 15px -1px; height: 2px; border-radius: 2px; overflow: hidden; pointer-events: none; }
 .now-line::after { content: ''; position: absolute; inset: 0; border-radius: 2px; background: var(--brass); transform: translateX(calc((var(--played, 0) - 1) * 100%)); }
 .now-bar button { background: none; border: 0; color: var(--text); font: inherit; }
@@ -381,7 +388,6 @@ body.has-track:not(.player-open) .now-bar { display: flex; }
 @media (orientation: landscape) and (max-height: 500px) {
   body { --dock: 62px; }
   body.has-track { --dock: 134px; }
-  .player-open :is(.deck, .toast) { --dock: 62px; }
   .deck { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 40px; align-content: safe center; padding: 12px 36px calc(var(--dock) + 4px) 64px; }
   .platter-wrap { grid-row: 1 / span 3; zoom: .95; margin: 32px 30px 10px 0; }
   .platter-wrap ~ * { grid-column: 2; }

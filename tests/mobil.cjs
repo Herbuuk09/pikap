@@ -178,6 +178,11 @@ const port = 5299;
     await page.locator('.last-play').tap();
     await page.waitForFunction(() => !document.getElementById('audio').paused);
     assert.equal(await playerOpen(), false, 'karttaki oynat düğmesi oynatıcıyı açmaz');
+    // Parça sayfasında alttaki menü ve şerit görünmez, kapatınca geri gelir
+    await page.locator('.last-info b').tap(); await settle(); await shot('3-parca-sayfasi');
+    assert.deepEqual(await page.evaluate(() => { const dock = document.querySelector('.dock'); return [getComputedStyle(dock).visibility, dock.getBoundingClientRect().top >= innerHeight]; }), ['hidden', true]);
+    await page.tap('#playerClose'); await settle();
+    assert.ok(await page.evaluate(() => { const dock = document.querySelector('.dock'); return getComputedStyle(dock).visibility === 'visible' && dock.getBoundingClientRect().bottom <= innerHeight; }));
     // Şeritte başka parça varken de yalnızca karttaki parçayı çalar
     await page.locator('.last-play').tap();
     await page.waitForFunction(() => document.getElementById('audio').paused && !document.querySelector('.last-card.playing')); // Duraklatma arayüze de yansısın
