@@ -148,10 +148,17 @@
   const ownGroup = () => playlists.find(group => group.id === currentFilter); // Kullanıcının açık olan grubu
   // “Ice”, “ice” ve “ıce”; “şarkı” ve “sarki” aynı sayılır.
   const fold = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
+  // Aranan adlar bir kez sadeleştirilir; yazdıkça bütün arşiv yeniden işlenmez.
+  const folded = new Map();
+  function foldName(text) {
+    let result = folded.get(text);
+    if (result === undefined) folded.set(text, result = fold(text));
+    return result;
+  }
   function getFilteredTracks() {
     const query = fold(searchQuery.trim());
     return arrange(tracks.filter(t => {
-      const matchesSearch = !query || fold(t.title).includes(query) || fold(t.artist).includes(query);
+      const matchesSearch = !query || foldName(t.title).includes(query) || foldName(t.artist).includes(query);
       return isInGroup(t, currentFilter) && matchesSearch;
     }), currentFilter);
   }
@@ -692,9 +699,34 @@
       return;
     }
 
+    chunkWatcher.disconnect();
+    const parts = [];
+    for (let start = 0; start < filtered.length; start += CHUNK) {
+      const part = document.createElement('div'), end = Math.min(start + CHUNK, filtered.length);
+      part.className = 'track-part';
+      part.fill = () => { part.fill = null; part.style.height = ''; part.append(trackRows(filtered, start, end)); };
+      const wanted = filtered.slice(start, end).some(t => t.id === openAddPopoverId || t.id === openEditPopoverId);
+      if (start < CHUNK * 2 || wanted) part.fill();
+      else { part.style.height = `${(end - start) * ROW_HEIGHT}px`; chunkWatcher.observe(part); }
+      parts.push(part);
+    }
+    playlistEl.replaceChildren(...above, ...parts);
+    movePlayingBubble();
+    updateNavButtons();
+    updateSelectionUI();
+  }
+
+  // Uzun listelerde satırlar yirmi beşer oluşturulur: ilk elli hemen, gerisi kaydırınca ekrana yaklaştıkça.
+  const CHUNK = 25, ROW_HEIGHT = 57;
+  const chunkWatcher = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
+    if (!isIntersecting) return;
+    chunkWatcher.unobserve(target);
+    target.fill?.();
+  }), { rootMargin: '1500px 0px' });
+  function trackRows(filtered, start, end) {
     const fragment = document.createDocumentFragment();
-    fragment.append(...above);
-    filtered.forEach((t, i) => {
+    for (let i = start; i < end; i++) {
+      const t = filtered[i];
       if (currentFilter === 'kind:music' && (!i || filtered[i - 1].artist !== t.artist)) {
         const heading = document.createElement('h2');
         heading.className = 'artist-heading';
@@ -715,18 +747,11 @@
 
       enableLongPress(row, t.id);
 
+      row.dataset.number = i + 1;
       const idx = document.createElement('button');
       idx.className = 'idx-btn';
-      idx.title = (t.id === currentTrackId && isPlaying) ? T`Duraklat` : T`Çal`;
-
       const resting = document.createElement('span');
       resting.className = 'idx-resting';
-      if (t.id === currentTrackId && isPlaying) {
-        resting.innerHTML = '<div class="eq"><span></span><span></span><span></span></div>';
-      } else {
-        resting.textContent = i + 1;
-      }
-
       idx.appendChild(resting);
       const info = document.createElement('div');
       info.className = 'track-info';
@@ -743,16 +768,14 @@
 
       row.appendChild(idx);
       row.appendChild(info);
+      paintRow(row, t.id === currentTrackId);
 
       if (openAddPopoverId === t.id) row.appendChild(renderAddPopover(t));
       if (openEditPopoverId === t.id) row.appendChild(renderEditPopover(t));
 
       fragment.appendChild(row);
-    });
-    playlistEl.replaceChildren(fragment);
-    movePlayingBubble();
-    updateNavButtons();
-    updateSelectionUI();
+    }
+    return fragment;
   }
 
   // ---------- Playback / track loading ----------
@@ -896,18 +919,21 @@
     window.PikapBubble('playing', playlistEl, playlistEl.querySelector('.track-row.playing'), currentTrackId);
   }
 
+  function paintRow(row, active) {
+    row.classList.toggle('playing', active);
+    const button = row.querySelector('.idx-btn'), resting = button.firstElementChild, moving = active && isPlaying;
+    button.title = moving ? T`Çalıyor` : T`Çal`;
+    button.setAttribute('aria-label', button.title);
+    if (moving) resting.innerHTML = '<div class="eq"><span></span><span></span><span></span></div>';
+    else resting.textContent = row.dataset.number;
+  }
+
   function syncPlaybackRows() {
     renderHome();
-    playlistEl.querySelectorAll('.track-row').forEach((row, index) => {
-      const active = Number(row.dataset.trackId) === currentTrackId;
-      row.classList.toggle('playing', active);
-      const button = row.querySelector('.idx-btn');
-      button.title = active && isPlaying ? T`Çalıyor` : T`Çal`;
-      button.setAttribute('aria-label', button.title);
-      const resting = row.querySelector('.idx-resting');
-      if (active && isPlaying) resting.innerHTML = '<div class="eq"><span></span><span></span><span></span></div>';
-      else resting.textContent = index + 1;
-    });
+    // Yalnızca çalan ve az önce çalan satır değişir; uzun listenin hepsine dokunulmaz.
+    const now = playlistEl.querySelector(`.track-row[data-track-id="${currentTrackId}"]`);
+    playlistEl.querySelectorAll('.track-row.playing').forEach(row => { if (row !== now) paintRow(row, false); });
+    if (now) paintRow(now, true);
     movePlayingBubble();
   }
 
@@ -1150,7 +1176,9 @@
     return { tile, box };
   }
   function renderGroups() {
-    const count = id => tracks.filter(track => isInGroup(track, id)).length;
+    const counts = new Map([[ADDED, tracks.length]]);
+    tracks.forEach(track => membership[track.id]?.forEach(id => counts.set(id, (counts.get(id) || 0) + 1)));
+    const count = id => counts.get(id) || 0;
     const key = JSON.stringify([count(ADDED), ...playlists.map(({ id, name }) => [id, name, count(id)])]);
     if (groupRow.dataset.key === key) return;
     groupRow.dataset.key = key;
@@ -1193,11 +1221,10 @@
 
   function addTrack(song, url) {
     const fileKey = `${song.name}::${song.size}`;
-    const existing = tracks.find(t => t.fileKey === fileKey);
-    if (existing) return existing;
+    if (trackUrls.has(fileKey)) return tracks.find(t => t.fileKey === fileKey);
     const saved = trackRecords[fileKey] || {};
     const track = TrackModel.normalize({
-      kind: guessKind(song),
+      kind: saved.kind || guessKind(song),
       ...song.tags, // Etiketler telefonun medya kütüphanesinden gelir.
       ...saved,
       id: saved.id || trackIdSeq++,
@@ -1237,6 +1264,7 @@
           if (currentTrackId === null) loadTrackById(tracks[0].id, false);
         } catch { failures++; }
       }
+      library.flush();
       saveTrackRecords();
       window.PikapPlayback.scan(tracks);
       persistNote.textContent = failures ? T`${failures} şarkı kopyalanamadı. Telefondaki boş alanı kontrol edin.` : '';

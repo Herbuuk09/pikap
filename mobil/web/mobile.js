@@ -7,7 +7,7 @@
   let copyId = 0;
   const { storageGet, storageSet } = window.PikapStorage;
   const CATALOG = 'mobile-library';
-  let catalog = [];
+  let catalog = [], listed = new Set(); // listed: katalogdaki şarkıların anahtarları
   let ui = null;
 
   const keyOf = song => `${song.name}::${song.size}`;
@@ -91,12 +91,25 @@
     native.state(state.track.title, state.track.artist, state.playing, state.canNavigate, state.currentTime, state.duration);
   }
 
+  // Yüzlerce şarkı eklenirken bütün katalog her şarkıda değil, en çok yarım saniyede bir yazılır.
+  let catalogTimer = null;
+  function saveCatalog() {
+    clearTimeout(catalogTimer);
+    catalogTimer = null;
+    storageSet(CATALOG, catalog);
+  }
+  const saveSoon = () => { catalogTimer ||= setTimeout(saveCatalog, 500); };
+  addEventListener('pagehide', () => { if (catalogTimer) saveCatalog(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && catalogTimer) saveCatalog(); });
+
   window.PikapLibrary = Object.freeze({
+    flush() { if (catalogTimer) saveCatalog(); },
     publish,
     openPlayer: () => ui.openPlayer(),
     openLibrary: group => ui.go('library', group),
     async load() {
       catalog = await storageGet(CATALOG) || [];
+      listed = new Set(catalog.map(keyOf));
       const found = JSON.parse(await native.exists(JSON.stringify(catalog.map(song => song.path))));
       const songs = catalog.filter((_, index) => found[index]);
       return { missing: catalog.length - songs.length, songs: songs.map(song => ({ ...song, url: urlOf(song.path) })) };
@@ -107,16 +120,19 @@
         copies.set(++copyId, { resolve, reject });
         native.copySong(copyId, path, name, size);
       });
-      catalog = catalog.filter(song => keyOf(song) !== `${name}::${size}`);
+      const key = keyOf({ name, size });
+      if (listed.has(key)) catalog = catalog.filter(song => keyOf(song) !== key);
+      listed.add(key);
       catalog.push({ name, size, path: copy });
-      storageSet(CATALOG, catalog);
+      saveSoon();
       return { path: copy, url: urlOf(copy) };
     },
     // Listeden çıkarır ve Pikap klasöründeki dosyasını siler.
     async remove(fileKey) {
       const song = catalog.find(item => keyOf(item) === fileKey);
       catalog = catalog.filter(item => item !== song);
-      storageSet(CATALOG, catalog);
+      listed.delete(fileKey);
+      saveCatalog();
       return !song || native.removeSong(song.path);
     }
   });
