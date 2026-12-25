@@ -1,6 +1,7 @@
 'use strict';
 // Telefon arayüzünü Edge'de gerçek dokunma olaylarıyla dener: node tests/mobil.cjs
 const assert = require('node:assert/strict');
+const { menu } = require('./ortak.cjs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -15,6 +16,7 @@ const port = 5299;
     browser = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
     const context = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     // Üç sabit deneme sesi: kullanıcının müzik klasöründen bağımsız çalışır.
+    await context.addInitScript(() => localStorage.setItem('pikap:account', '{"remember":true,"password":null}')); // Karşılamayı hesap.cjs dener.
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const errors = [];
@@ -194,7 +196,7 @@ const port = 5299;
     await page.waitForFunction(name => document.querySelector('.last-info b').textContent === name, older);
     await page.tap('#playerClose'); await settle(); await shot('4-ana-sayfa-dolu');
 
-    // Uzun basma seçer, sonraki dokunuşlar seçime ekler, geri tuşu seçimi temizler
+    // Uzun basma menüyü açar, Seç seçimi başlatır; sonraki dokunuşlar seçime ekler, geri tuşu seçimi temizler
     const client = await context.newCDPSession(page);
     await showSongs();
     await row(0).evaluate(node => node.scrollIntoView({ block: 'center' }));
@@ -206,7 +208,9 @@ const port = 5299;
       await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
     await longPress();
-    assert.equal(await page.locator('.track-row.selected').count(), 1, 'uzun basma');
+    assert.equal(await page.locator('.track-menu').count(), 1, 'uzun basma, parmak kalkınca menü kapanmaz');
+    await page.tap('.menu-select');
+    assert.equal(await page.locator('.track-row.selected').count(), 1);
     assert.equal(await playerOpen(), false, 'uzun basma altındaki öğeyi açmaz');
     await row(1).locator('.track-name').tap();
     assert.equal(await page.locator('.track-row.selected').count(), 2);
@@ -218,7 +222,7 @@ const port = 5299;
     await row(0).evaluate(node => node.scrollIntoView({ block: 'center' }));
     const again = await row(0).locator('.track-name').boundingBox();
     point.y = again.y + 5;
-    await longPress();
+    await longPress(); await page.tap('.menu-select');
     await page.tap('#selectionCreateGroupBtn');
     await page.fill('.group-modal-input', 'Yol');
     await page.tap('.modal-btn-primary');
@@ -334,7 +338,7 @@ const port = 5299;
     await showSongs(); await isPlayingRow(2);
 
     // Düzenleme alt menüsü ve geri tuşu
-    await row(0).locator('.more-btn').tap();
+    await menu(row(0), 'edit');
     await page.waitForSelector('.popover');
     assert.ok(await onScreen('.popover'));
     await settle(); await shot('5-duzenle');
@@ -348,7 +352,7 @@ const port = 5299;
 
     // Kaldırma onay ister; yeniden açılınca liste ve grup korunur
     await showSongs();
-    await row(2).locator('.remove-btn').tap();
+    await menu(row(2), 'remove');
     await page.tap('.modal-btn-primary');
     await page.waitForFunction(total => document.querySelectorAll('.track-row').length === total, count - 1);
     await nav('Ana Sayfa');

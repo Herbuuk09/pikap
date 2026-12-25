@@ -1,12 +1,13 @@
 'use strict';
 const assert = require('node:assert/strict');
+const { menu } = require('./ortak.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
 require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
   const page = await open({ init: () => { window.testLyrics = { 'Deneme sesi 2.wav': '\uFEFFDosyadan gelen ilk satır\r\nİkinci satır' }; } });
   const saved = () => page.waitForSelector('.lyrics-card', { state: 'detached' });
-  const rows = () => page.locator('.lyrics-body > *').allInnerTexts();
+  const rows = () => page.locator('.lyrics-body > *:not(.modal-btn)').allInnerTexts();
   const pick = async (name, text) => {
     const chooser = page.waitForEvent('filechooser');
     await page.tap('.lyrics-file');
@@ -21,7 +22,7 @@ require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
   };
   const setKind = async (name, kind) => {
     await page.showSongs();
-    await page.locator('.track-row', { hasText: name }).locator('.more-btn').tap();
+    await menu(page.locator('.track-row', { hasText: name }), 'edit');
     await page.locator('.popover button', { hasText: new RegExp(`^${kind}$`) }).tap();
     await page.shot(`s-kategori-${kind}`);
     await page.tap('.popover .edit-save-btn');
@@ -62,7 +63,7 @@ require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
 
   // Şarkı dosyasının içindeki sözler kendiliğinden gelir
   await play('Deneme sesi 2');
-  assert.deepEqual(await rows(), ['Dosyadan gelen ilk satır', 'İkinci satır']);
+  await page.waitForTimeout(1600); assert.deepEqual(await rows(), ['Dosyadan gelen ilk satır', 'İkinci satır']);
   await page.tap('.lyrics-edit'); await page.fill('.lyrics-card textarea', ''); await page.tap('.lyrics-card .edit-save-btn'); await saved();
   assert.ok(await page.locator('.lyrics-add').isVisible(), 'sözler kaldırılır');
 
@@ -83,6 +84,65 @@ require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
   await page.fill('.lyrics-card textarea', '<b>Kalın</b> değil\n\nİkinci kıta'); await page.tap('.lyrics-card .edit-save-btn'); await saved();
   assert.equal((await rows())[0], '<b>Kalın</b> değil', 'söz metni sayfada çalıştırılmaz');
   assert.equal((await rows()).length, 3);
+
+  // Zamansız sözler şarkı çalarken eşleştirilir; sonra satır parlar ve dokununca oraya atlar
+  await page.tap('.lyrics-edit'); await page.fill('.lyrics-card textarea', '[Nakarat]\nBirinci\n\nİkinci\nÜçüncü\nDördüncü'); await page.tap('.lyrics-card .edit-save-btn'); await saved();
+  const at = () => page.evaluate(() => document.getElementById('audio').currentTime);
+  const mark = async time => { await page.waitForFunction(time => document.getElementById('audio').currentTime >= time, time); await page.tap('.sync-mark'); };
+  const text = () => page.evaluate(() => PikapLyrics.all().then(all => Object.entries(all).find(([key]) => key.startsWith('Deneme sesi 2'))[1]));
+  await page.tap('.lyrics-sync');
+  assert.ok(await at() < 1.5, 'şarkı baştan çalar');
+  assert.equal(await page.locator('.sync-lines .next').innerText(), 'Birinci');
+  await mark(1); assert.equal(await page.locator('.sync-lines .next').innerText(), 'İkinci'); await page.shot('s-9-eslestir');
+  await mark(2); await page.tap('.sync-undo'); assert.equal(await page.locator('.sync-lines .next').innerText(), 'İkinci');
+  await mark(2.5); await mark(3.5);
+  await page.setViewportSize({ width: 800, height: 360 }); await page.waitForTimeout(200); await page.shot('s-9-yatay');
+  const button = await page.locator('.sync-tools').boundingBox(); assert.ok(button.y + button.height <= 360, 'yatayda sığar');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await mark(4.5);
+  await page.waitForSelector('.lyrics.timed');
+  const times = (await text()).split('\n').map(line => Number(line.slice(4, 9)));
+  assert.equal(times.length, 4); [.75, 2.25, 3.25, 4.25].forEach((time, index) => assert.ok(times[index] >= time - .05 && times[index] < time + 1.2, `${times}`));
+  await page.locator('.lyrics-body button', { hasText: 'Üçüncü' }).tap();
+  await page.waitForFunction(() => document.querySelector('.lyrics-body .active')?.textContent === 'Üçüncü');
+  // Şarkı bitince sıradakine geçmez; kalan satırlar sona dağıtılır
+  await page.tap('.lyrics-edit'); await page.shot('s-10-duzenle'); await page.tap('.lyrics-again');
+  await mark(1); await page.evaluate(() => PikapPlayer.seek(19)); await page.waitForSelector('.sync-screen', { state: 'detached' });
+  assert.equal(await page.locator('#trackTitle').innerText(), 'Deneme sesi 2');
+  await page.waitForFunction(() => document.querySelectorAll('.lyrics.timed .lyrics-body > button').length === 4);
+  assert.match((await text()).split('\n').at(-1), /^\[00:1[4-6]/);
+  // Kapatınca eski zamanlar kalır
+  const before = await text();
+  await page.tap('.lyrics-edit'); await page.tap('.lyrics-again'); await mark(.5); await page.evaluate(() => PikapMobile.back());
+  assert.equal(await page.locator('.sync-screen').count(), 0); assert.equal(await text(), before);
+  await page.tap('.lyrics-edit'); await page.fill('.lyrics-card textarea', '<b>Kalın</b> değil\n\nİkinci kıta'); await page.tap('.lyrics-card .edit-save-btn'); await saved();
+
+  // İnternetteki arşiv: yalnızca adı, sanatçısı ve süresi tutan zamanlı söz alınır; elle yazılan söz kendiliğinden değişmez
+  const record = (more) => ({ trackName: 'Deneme Sesi 3', artistName: 'Pikap', duration: 20, instrumental: false, plainLyrics: 'Düz söz', syncedLyrics: '[00:01.00] Arşivden bir\n[00:03.00] Arşivden iki', ...more });
+  const archive = (...answer) => page.evaluate(answer => { window.testArchive = answer; window.lyricSearches = []; }, answer);
+  const searches = () => page.evaluate(() => window.lyricSearches);
+  const lyrics = () => page.locator('.lyrics-body > *:not(.modal-btn)').allInnerTexts();
+  await page.waitForTimeout(1500); assert.equal((await page.evaluate(() => window.lyricSearches || [])).filter(query => query.includes('2')).length, 1, 'dosyadaki düz söz için bir kez aranır');
+  await archive(200, JSON.stringify([record({ artistName: 'Başkası' }), record({ duration: 90 }), record({ trackName: 'Başka şarkı' })]));
+  await play('Deneme sesi 3'); assert.equal((await searches()).length, 0, 'hemen aranmaz');
+  await page.waitForFunction(() => window.lyricSearches.length === 1); await page.waitForTimeout(200);
+  assert.deepEqual(await searches(), ['track_name=Deneme+sesi+3&artist_name=Pikap'], 'arşive yalnızca ad ve sanatçı gider');
+  assert.deepEqual(await lyrics(), ['Bu parçanın sözleri henüz yok.'], 'tutmayan kayıt alınmaz'); await page.shot('s-11-yok');
+  await archive(0); await page.tap('.lyrics-find'); await page.waitForSelector('.toast', { hasText: 'İnternete bağlanılamadı' });
+  await archive(200, JSON.stringify([record({ duration: 27, syncedLyrics: null }), record({ duration: 21 })])); await page.tap('.lyrics-find');
+  await page.waitForSelector('.lyrics.timed'); assert.deepEqual(await lyrics(), ['Arşivden bir', 'Arşivden iki']); await page.shot('s-12-bulundu');
+  await page.waitForFunction(() => document.querySelector('.lyrics-body .active'));
+  await page.tap('.lyrics-edit'); await page.fill('.lyrics-card textarea', 'Benim yazdığım'); await page.tap('.lyrics-card .edit-save-btn'); await saved();
+  await archive(200, JSON.stringify([record({ syncedLyrics: null })])); await page.waitForTimeout(1500); assert.equal((await searches()).length, 0);
+  await page.shot('s-13-duz'); await page.tap('.lyrics-find'); await page.waitForSelector('.toast', { hasText: 'zamanlı söz bulunamadı' }); assert.deepEqual(await lyrics(), ['Benim yazdığım']);
+  await archive(429, '', 1); await page.tap('.lyrics-find'); await page.waitForFunction(() => window.lyricSearches.length === 1); await page.waitForTimeout(200);
+  await page.tap('.lyrics-find'); await page.waitForSelector('.toast', { hasText: 'Şu anda aranamıyor' }); assert.equal((await searches()).length, 1, 'arşiv bekle derse beklenir');
+  // Kapatılınca kendiliğinden aramaz
+  await page.evaluate(() => { PikapPlayback.open(); }); await page.tap('.set-lyrics'); assert.equal(await page.locator('.set-lyrics').getAttribute('aria-checked'), 'false'); await page.shot('s-14-ayar'); await page.tap('.stats-close');
+  await page.evaluate(() => { localStorage.removeItem('pikap:lyrics-misses'); }); await page.tap('.lyrics-edit'); await page.fill('.lyrics-card textarea', ''); await page.tap('.lyrics-card .edit-save-btn'); await saved();
+  await page.reload(); await page.waitForSelector('.last-card'); await play('Deneme sesi 3'); await page.waitForTimeout(1600);
+  assert.equal(await page.evaluate(() => (window.lyricSearches || []).length), 0);
+  await play('Deneme sesi 2');
 
   // Küçük ve yatay ekran
   for (const [width, height] of [[320, 568], [800, 360]]) {

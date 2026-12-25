@@ -32,7 +32,7 @@
     back.addColorStop(0, '#6b4a1e'); back.addColorStop(.5, '#4a3019'); back.addColorStop(1, '#5a2c1a');
     paint.fillStyle = back;
     paint.fillRect(0, 0, SIZE, SIZE);
-    [[60, 40, 330, 'rgba(219,166,60,.55)'], [500, 330, 300, 'rgba(176,83,47,.6)'], [70, 500, 260, 'rgba(201,152,46,.32)']].forEach(([x, y, radius, light]) => {
+    [[60, 40, 330, `rgba(${PikapTheme.rgb()},.55)`], [500, 330, 300, 'rgba(176,83,47,.6)'], [70, 500, 260, `rgba(${PikapTheme.rgb()},.32)`]].forEach(([x, y, radius, light]) => {
       const glow = paint.createRadialGradient(x, y, 0, x, y, radius);
       glow.addColorStop(0, light); glow.addColorStop(1, 'transparent');
       paint.fillStyle = glow;
@@ -48,7 +48,7 @@
     const shine = paint.createConicGradient(-.9, MID, MID);
     [[0, .26], [.1, 0], [.5, 0], [.6, .2], [.7, 0], [.94, 0], [1, .26]].forEach(([at, light]) => shine.addColorStop(at, `rgba(255,214,150,${light})`));
     paint.fillStyle = shine; circle(DISC); paint.fill();
-    paint.strokeStyle = 'rgba(219,166,60,.5)'; paint.lineWidth = 3; circle(DISC); paint.stroke();
+    paint.strokeStyle = `rgba(${PikapTheme.rgb()},.5)`; paint.lineWidth = 3; circle(DISC); paint.stroke();
     paint.save();
     circle(label); paint.clip();
     paint.fillStyle = color; paint.fillRect(0, 0, SIZE, SIZE);
@@ -331,12 +331,14 @@
       if (path) resolve(path); else reject(new Error('Şarkı kopyalanamadı.'));
     },
     measured: (id, level) => window.PikapPlayback.measured(id, level),
+    lyricsSearched: (id, status, body, wait) => window.PikapLyrics.searched(id, status, body, wait),
     lyricsRead: (id, text) => window.PikapLyrics.found(id, text),
     startPlaying: () => window.PikapPlayer.resume(),
     backupState: (state, detail) => window.PikapBackup.state(state, detail),
     backupChosen: text => window.PikapBackup.choose(text),
     backupRestoring: count => window.PikapBackup.restoring(count),
     backupRestored: paths => window.PikapBackup.restored(paths),
+    ownerConfirmed: result => window.PikapWelcome.ownerConfirmed(result),
     updateAvailable: openUpdate,
     updateState,
     // true: uygulama güncel, null: kontrol edilemedi, false: yeni sürüm var (ayrıca sorulur)
@@ -349,9 +351,11 @@
     back() {
       const overlay = [...document.querySelectorAll('.modal-overlay')].pop();
       if (overlay) { (overlay.querySelector('.stats-close') || overlay).click(); return true; }
+      const welcome = window.PikapWelcome.back();
+      if (welcome !== null) return welcome;
       if (document.querySelector('.popover')) { document.body.click(); return true; }
       if (document.getElementById('selectionBar').classList.contains('show')) { document.getElementById('clearSelectionBtn').click(); return true; }
-      if (!document.body.classList.contains('player-open') && !document.getElementById('groupBack').hidden) { ui.go('library'); return true; }
+      if (!document.body.classList.contains('player-open') && !document.getElementById('groupBack').hidden) { document.getElementById('groupBack').click(); return true; }
       if (!ui.atHome()) { ui.go('home'); return true; }
       return false;
     }

@@ -1,6 +1,7 @@
 'use strict';
 // Türkçe ve İngilizce arayüz: sözlük eksiksiz mi, her ekranda doğru dil mi görünüyor: node tests/diller.cjs
 const assert = require('node:assert/strict');
+const { menu } = require('./ortak.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
@@ -70,6 +71,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.waitForFunction(() => document.getElementById('audio').currentTime > .3);
     await check('oynatici');
     await page.tap('.lyrics-add'); await check('soz-ekle'); await page.tap('.lyrics-card .edit-save-btn'); await check('soz-bos');
+    await page.fill('.lyrics-card textarea', 'La la\nLo lo'); await page.tap('.lyrics-card .edit-save-btn'); await page.tap('.lyrics-sync'); await check('eslestir'); await page.tap('.stats-close'); await page.tap('.lyrics-edit');
     await page.fill('.lyrics-card textarea', '[00:01.00]La la'); await page.tap('.lyrics-card .edit-save-btn'); await page.waitForSelector('.lyrics-card', { state: 'detached' }); await check('soz-var');
     for (let i = 0; i < 4; i++) { await page.tap('#repeatBtn'); await check('tekrar'); }
     await page.tap('#shuffleBtn'); await check('karistir'); await page.tap('#shuffleBtn');
@@ -81,13 +83,13 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.tap('#sleepBtn'); await check('uyku-parca'); await page.locator('.sleep-options button').last().tap();
 
     await page.tap('#playerClose'); await page.showSongs();
-    await page.locator('.add-btn').first().tap(); await check('listeye-ekle'); await back();
-    await page.locator('.more-btn').first().tap(); await check('duzenle'); await back();
-    await page.locator('.remove-btn').first().tap(); await check('kaldir'); await page.tap('.modal-btn-secondary');
+    await menu(page.locator('.track-row').first(), 'add'); await check('listeye-ekle'); await back();
+    await menu(page.locator('.track-row').first(), 'edit'); await check('duzenle'); await back();
+    await menu(page.locator('.track-row').first(), 'remove'); await check('kaldir'); await page.tap('.modal-btn-secondary');
     const name = page.locator('.track-row .track-name').first();
     await name.scrollIntoViewIfNeeded();
     await name.dispatchEvent('pointerdown', { isPrimary: true, clientX: 100, clientY: 500 }); await page.waitForTimeout(520); await name.dispatchEvent('pointerup', { isPrimary: true });
-    await check('secim'); await page.tap('#selectionKindBtn'); await check('kategori'); await back();
+    await check('uzun-basma'); await page.tap('.menu-select'); await check('secim'); await page.tap('#selectionKindBtn'); await check('kategori'); await back();
     await page.tap('#selectionCreateGroupBtn'); await check('secimden-grup');
     await page.fill('.group-modal-input', 'Mix'); await page.tap('.modal-btn-primary');
     await check('grup');
@@ -97,12 +99,13 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.fill('.group-modal-input', 'B'); await page.tap('.modal-btn-primary'); await check('bos-liste');
     await page.tap('#groupDelete'); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
     await nav(0); await page.tap('#accountBtn'); await page.tap('.account-card .modal-btn-secondary'); await check('istatistik'); await back();
-    await nav(1); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await page.tap('.kind-podcast'); await check('podcast-yok'); await page.tap('.kind-podcast'); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
+    await nav(1); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await back(); await page.tap('.kind-podcast'); await check('podcast-yok'); await back(); await page.tap('.kind-song'); await check('tum-sarkilar'); await back(); await page.tap('.kind-book'); await check('tum-kitaplar'); await back(); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
     assert.equal(await page.locator('.track-row').count(), 1, 'aramada büyük/küçük ve ı/i farkı yok');
     await nav(0);
     await page.tap('.groups .group-tile:nth-child(2) > button:first-child'); await nav(0);
 
     await page.tap('#accountBtn'); await check('hesap');
+    await page.tap('.account-look'); await check('gorunum'); await back(); await page.tap('#accountBtn'); await page.tap('.account-login'); await check('sifre-ve-giris'); await back(); await page.tap('#accountBtn'); await page.tap('.account-card .avatar'); await check('profil');
     await page.tap('.account-sound'); await check('ses-ayarlari'); await back();
     await page.tap('#accountBtn'); await page.tap('.account-update'); await check('guncelleme'); await page.waitForTimeout(200); await check('guncel');
     await page.evaluate(() => PikapMobile.updateChecked(null)); await check('denetlenemedi');

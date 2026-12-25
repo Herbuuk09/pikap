@@ -18,6 +18,8 @@ module.exports = {
     'js/playback.js': 'js/playback.js',
     'js/backup.js': 'js/backup.js',
     'js/account.js': 'js/account.js',
+    'js/theme.js': 'js/theme.js',
+    'js/welcome.js': 'js/welcome.js',
     'js/mobile.js': 'mobil/web/mobile.js',
     'js/track-model.js': 'js/track-model.js',
     'js/app.js': 'js/app.js'

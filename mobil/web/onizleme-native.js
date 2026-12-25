@@ -35,10 +35,18 @@ window.PikapNative = {
   chooseBackup: () => window.PikapMobile.backupChosen(window.lastBackup?.data || ''),
   restoreSongs: () => setTimeout(() => window.PikapMobile.backupRestored({}), 60),
   reload: () => location.reload(),
+  confirmOwner: () => setTimeout(() => window.PikapMobile.ownerConfirmed(window.testOwner || 'yes'), 60),
   language: code => { window.nativeLanguage = code; },
   canAddWidget: () => true,
   addWidget() { window.widgetAsked = true; },
   measure: (id, path) => { (window.measuredPaths ||= []).push(path); setTimeout(() => window.PikapMobile.measured(id, window.testLevels?.[decodeURIComponent(path.split('/').pop())] ?? null), 20); },
+  // Testler internete çıkmaz; yanıtı window.testArchive verir.
+  searchLyrics(id, query) {
+    (window.lyricSearches ||= []).push(query);
+    const answer = (status, body = '', wait = 0) => window.PikapMobile.lyricsSearched(id, status, body, wait);
+    if (navigator.webdriver) { setTimeout(() => window.testArchive === undefined ? answer(200, '[]') : answer(...window.testArchive), 60); return; }
+    fetch(`https://lrclib.net/api/search?${query}`).then(async response => answer(response.status, await response.text(), Number(response.headers.get('Retry-After')))).catch(() => answer(0));
+  },
   readLyrics: (id, path) => setTimeout(() => window.PikapMobile.lyricsRead(id, window.testLyrics?.[decodeURIComponent(path.split('/').pop())] ?? null), 20),
   cover: picture => { window.lastNativeCover = picture; },
   state: (...state) => { window.lastNativeState = state; }

@@ -1,6 +1,6 @@
 package com.pikap.player;
 
-/** Play Store sürümü: uygulama kendini güncellemez ve internete çıkmaz; güncellemeyi Play Store yapar. */
+/** Play Store sürümü: uygulama kendini güncellemez; güncellemeyi Play Store yapar. */
 final class Updater {
     static final boolean ENABLED = false;
 

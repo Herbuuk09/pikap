@@ -1,6 +1,6 @@
 'use strict';
 // APK üretir: npm run apk. Gradle ve Android Studio gerekmez. "--kur" bağlı telefona yükler.
-// "--play" (npm run play) Play Store için kendini güncellemeyen, internet izni olmayan Pikap.aab üretir.
+// "--play" (npm run play) Play Store için kendini güncellemeyen Pikap.aab üretir.
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
@@ -30,7 +30,7 @@ fs.cpSync(path.join(__dirname, play ? 'android-play' : 'android-github'), path.j
 if (play) {
   const manifest = path.join(work, 'AndroidManifest.xml');
   const text = fs.readFileSync(manifest, 'utf8').replace(/ *<!-- github\b[^]*?<!-- \/github -->\r?\n/g, '');
-  if (/INTERNET|INSTALL|Installer/.test(text)) throw new Error('Play Store sürümünde kendini güncelleme izni kaldı.');
+  if (/INSTALL|Installer/.test(text)) throw new Error('Play Store sürümünde kendini güncelleme izni kaldı.');
   fs.writeFileSync(manifest, text);
 }
 for (const [target, source] of Object.entries(files)) fs.copyFileSync(path.join(root, source), path.join(work, 'assets', target));

@@ -1,6 +1,7 @@
 'use strict';
 // Oynatıcı: kayan plak, yumuşak geçiş, şarkı görseli, uyku zamanlayıcısı: node tests/oynatici.cjs
 const assert = require('node:assert/strict');
+const { menu } = require('./ortak.cjs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -19,6 +20,7 @@ const port = 5298;
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) { window.extraSounds++; return start.apply(this, args); };
     });
+    await context.addInitScript(() => localStorage.setItem('pikap:account', '{"remember":true,"password":null}')); // Karşılamayı hesap.cjs dener.
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const errors = pageErrors;
@@ -110,7 +112,7 @@ const port = 5298;
     assert.ok(Math.abs(name.x - artist.x) <= 1 && artist.y > name.y && tools.x >= name.x + name.width && tools.y < artist.y + artist.height, 'ad solda, ayarlar sağda');
     assert.ok(bar.y > artist.y && play.y > bar.y, 'çubuk düğmelerin üstünde');
     assert.equal(await page.locator('.player-tools button').count(), 2);
-    const editImage = async name => { await showSongs(); await page.locator('.track-row', { hasText: name }).locator('.more-btn').tap(); await page.tap('.edit-image-btn'); };
+    const editImage = async name => { await showSongs(); await menu(page.locator('.track-row', { hasText: name }), 'edit'); await page.tap('.edit-image-btn'); };
     const chooser = page.waitForEvent('filechooser');
     await editImage(second);
     await (await chooser).setFiles({ name: 'kapak.png', mimeType: 'image/png', buffer: png });
@@ -194,7 +196,7 @@ const port = 5298;
     await page.waitForFunction(() => window.lastBackup.cloud === 'drive');
     await note('Yedek hazır. Google Drive');
     await page.tap('.stats-close');
-    await showSongs(); await page.locator('.remove-btn').last().tap(); await page.tap('.modal-btn-primary');
+    await showSongs(); await menu(page.locator('.track-row').last(), 'remove'); await page.tap('.modal-btn-primary');
     assert.equal(await page.locator('.track-row').count(), 2);
     await page.locator('.mobile-nav button').first().tap();
     await openBackup(); await note('Son yedek'); await note('Google Drive');

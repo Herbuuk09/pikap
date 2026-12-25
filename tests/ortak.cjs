@@ -11,8 +11,10 @@ module.exports = async function run(port, name, test) {
   try {
     await new Promise((resolve, reject) => { server.stdout.once('data', resolve); server.once('exit', reject); });
     browser = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-    async function open({ locale = 'tr-TR', width = 390, height = 800, init, arg, query = '' } = {}) {
+    async function open({ locale = 'tr-TR', width = 390, height = 800, init, arg, query = '', account = { remember: true, password: null } } = {}) {
       const context = await browser.newContext({ viewport: { width, height }, locale, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      // Karşılama ekranını yalnızca hesap.cjs dener.
+      if (account) await context.addInitScript(saved => { if (!localStorage.getItem('pikap:account')) localStorage.setItem('pikap:account', saved); }, JSON.stringify(account));
       if (init) await context.addInitScript(init, arg);
       const page = await context.newPage();
       page.setDefaultTimeout(6000);
@@ -40,4 +42,15 @@ module.exports = async function run(port, name, test) {
     await browser?.close();
     server.kill();
   }
+};
+
+// Listedeki parçaya uzun basar ve açılan menüden seçer: edit, add, select, remove
+module.exports.menu = async (row, item) => {
+  const name = row.locator('.track-name'), page = row.page();
+  await name.scrollIntoViewIfNeeded();
+  const { x, y } = await name.boundingBox();
+  await name.dispatchEvent('pointerdown', { isPrimary: true, clientX: x + 20, clientY: y + 5 });
+  await page.waitForSelector('.track-menu');
+  await name.dispatchEvent('pointerup', { isPrimary: true });
+  if (item) await page.tap(`.menu-${item}`);
 };

@@ -142,7 +142,7 @@
 
   const ADDED = 'added';
   const ADDED_GROUP = Object.freeze({ id: ADDED, name: T`Eklenenler` });
-  const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame" d="M12 3c.6 3.2 5.8 5.4 5.8 10.6A5.8 5.8 0 0 1 12 20.5a5.8 5.8 0 0 1-5.8-6.2c0-2.3 1.2-3.8 2.3-5 .3 1.5 1 2.3 1.9 2.600C9.9 8.6 10.5 5.4 12 3z"/><path class="flame-core" d="M12.2 13c1.6 1.3 2 2.3 2 3.300a2.2 2.2 0 0 1-4.4 0c0-1.2 1.2-1.9 2.4-3.300z"/></svg>';
+  const ADDED_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h11v2H4zm0 5h11v2H4zm0 5h7v2H4zm14-9v8.200A2.900 2.900 0 1 0 19.800 17V9H22V6z"/></svg>';
   const isKind = filter => String(filter).startsWith('kind:');
   const isInGroup = (track, id) => id === 'all' || id === ADDED || (isKind(id) ? track.kind === id.slice(5) || id === 'kind:music' && track.kind === 'song' : Boolean(membership[track.id]?.has(id)));
   const ownGroup = () => playlists.find(group => group.id === currentFilter); // Kullanıcının açık olan grubu
@@ -165,10 +165,10 @@
   // Her parça bir şarkı, müzik (sözsüz), podcast ya da sesli kitaptır (track.kind). "Müzikler" şarkıları ve müzikleri sanatçıya göre dizer.
 
   const KINDS = [
-    { id: 'song', one: T`Şarkı`, many: T`Şarkılar`, icon: 'M12 3v10.6A4 4 0 1 0 14 17V7h5V3z' },
-    { id: 'music', one: T`Müzik`, many: T`Müzikler`, icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 3.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z' },
-    { id: 'podcast', one: T`Podcast`, many: T`Podcastler`, icon: 'M12 2a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.900V22h-2v-4.100A7 7 0 0 1 5 11z' },
-    { id: 'book', one: T`Sesli kitap`, many: T`Sesli kitaplar`, icon: 'M3 5c3-1 6-.7 8 .8V20c-2-1.4-5-1.7-8-.8zm18 0c-3-1-6-.7-8 .8V20c2-1.4 5-1.7 8-.8z' }
+    { id: 'song', one: T`Şarkı`, many: T`Şarkılar`, all: T`Tüm Şarkılar`, icon: 'M12 3v10.6A4 4 0 1 0 14 17V7h5V3z' },
+    { id: 'music', one: T`Müzik`, many: T`Müzikler`, all: T`Tüm Müzikler`, icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 3.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z' },
+    { id: 'podcast', one: T`Podcast`, many: T`Podcastler`, all: T`Tüm Podcastler`, icon: 'M12 2a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.900V22h-2v-4.100A7 7 0 0 1 5 11z' },
+    { id: 'book', one: T`Sesli kitap`, many: T`Sesli kitaplar`, all: T`Tüm Sesli Kitaplar`, icon: 'M3 5c3-1 6-.7 8 .8V20c-2-1.4-5-1.7-8-.8zm18 0c-3-1-6-.7-8 .8V20c2-1.4 5-1.7 8-.8z' }
   ];
   const kindIcon = kind => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${kind.icon}"/></svg>`;
   const byArtist = new Intl.Collator(PikapText.language).compare;
@@ -193,7 +193,7 @@
     chip.onclick = () => { homeFilter = chip.dataset.filter; setView('home'); };
     kindChips.append(chip);
   });
-  // Arama sayfasındaki kutular: dokununca o kategori altta listelenir ve arama onun içinde yapılır; yeniden dokununca kapanır.
+  // Arama sayfasındaki kutular: dokununca o kategorinin sayfası açılır ("Tüm Şarkılar") ve arama onun içinde yapılır.
   const kindBoxes = document.createElement('div');
   kindBoxes.className = 'kind-boxes';
   KINDS.forEach(kind => {
@@ -201,10 +201,11 @@
     box.className = `kind-box kind-${kind.id}`;
     box.innerHTML = `<span><b>${kind.many}</b><small></small></span>${kindIcon(kind)}`;
     box.onclick = () => {
-      currentFilter = currentFilter === `kind:${kind.id}` ? 'all' : `kind:${kind.id}`;
+      currentFilter = `kind:${kind.id}`;
       selectedTrackIds.clear();
       closeAllPopovers();
       renderPlaylist();
+      playlistEl.scrollTop = 0;
     };
     kindBoxes.append(box);
   });
@@ -212,9 +213,6 @@
     kindBoxes.classList.toggle('compact', Boolean(searchQuery));
     KINDS.forEach((kind, index) => {
       const box = kindBoxes.children[index], list = tracks.filter(track => isInGroup(track, `kind:${kind.id}`));
-      const active = currentFilter === `kind:${kind.id}`;
-      box.classList.toggle('active', active);
-      box.setAttribute('aria-pressed', String(active));
       box.querySelector('small').textContent = kind.id === 'music'
         ? T`${new Set(list.map(track => track.artist).filter(Boolean)).size} sanatçı` : T`${list.length} parça`;
     });
@@ -290,12 +288,13 @@
 
   document.addEventListener('click', (e) => {
     if ((openAddPopoverId !== null || openEditPopoverId !== null) &&
-        !e.target.closest('.track-actions') && !e.target.closest('.popover')) {
+        !e.target.closest('.popover')) {
       closeAllPopovers();
       renderPlaylist();
     }
   });
 
+  const openKind = () => activeView === 'search' && KINDS.find(({ id }) => currentFilter === `kind:${id}`); // Aramada açılan kategori sayfası
   // Sayfa başlığı ve hesap düğmesinin yanı: ana sayfada kategoriler, aramada kutu, kitaplıkta sayılar.
   function renderHead() {
     kindChips.querySelectorAll('button').forEach(chip => {
@@ -305,15 +304,16 @@
     });
     window.PikapBubble('kinds', kindChips, kindChips.querySelector('.active'), currentFilter);
     const group = currentFilter === ADDED ? ADDED_GROUP : ownGroup();
-    groupBack.hidden = !group;
     groupDelete.hidden = !ownGroup();
-    const kind = activeView === 'search' && KINDS.find(({ id }) => currentFilter === `kind:${id}`);
+    const kind = openKind();
+    groupBack.hidden = !group && !kind;
     searchInput.placeholder = kind ? T`${kind.many} içinde ara...` : T`Parça ara...`;
+    if (activeView === 'search') document.getElementById('viewTitle').textContent = kind ? kind.all : T`Ara`;
     if (activeView !== 'library') return;
     document.getElementById('viewTitle').textContent = group ? group.name : T`Kitaplığın`;
-    libraryNote.textContent = group ? T`${getFilteredTracks().length} parça` : T`${playlists.length + 1} liste`;
+    libraryNote.textContent = group ? '' : T`${playlists.length + 1} liste`;
   }
-  groupBack.onclick = () => library.openLibrary();
+  groupBack.onclick = () => { if (openKind()) setView('search'); else library.openLibrary(); };
   groupDelete.onclick = () => {
     const group = ownGroup();
     showConfirmModal(T`"${group.name}" listesini silmek istiyor musunuz?`, () => {
@@ -438,11 +438,9 @@
     const genreInput = field(T`Tür`, track.genre);
     const trackNumberInput = field(T`Parça numarası`, track.trackNumber);
     const discNumberInput = field(T`Disk numarası`, track.discNumber);
-    const ratingInput = field(T`Puan (0–5)`, track.rating);
-    [yearInput, trackNumberInput, discNumberInput, ratingInput].forEach(input => {
+    [yearInput, trackNumberInput, discNumberInput].forEach(input => {
       input.type = 'number'; input.min = '0'; input.step = '1';
     });
-    ratingInput.max = '5';
 
     const imageBtn = document.createElement('button');
     imageBtn.className = 'modal-btn modal-btn-secondary edit-image-btn';
@@ -468,8 +466,7 @@
         year: yearInput.value ? Number(yearInput.value) : null,
         genre: genreInput.value.trim(),
         trackNumber: trackNumberInput.value ? Number(trackNumberInput.value) : null,
-        discNumber: discNumberInput.value ? Number(discNumberInput.value) : null,
-        rating: ratingInput.value ? Number(ratingInput.value) : null
+        discNumber: discNumberInput.value ? Number(discNumberInput.value) : null
       }));
       persistTrack(track);
       if (track.id === currentTrackId) {
@@ -499,8 +496,6 @@
     updateSelectionUI();
     playlistEl.querySelectorAll('.track-row').forEach(row => {
       row.classList.toggle('selected', selectedTrackIds.has(Number(row.dataset.trackId)));
-      row.querySelector('.add-btn').title = selectedTrackIds.size && !ownGroup()
-        ? T`Seçilenlerden grup oluştur` : T`Listeye ekle`;
     });
   }
 
@@ -514,10 +509,41 @@
     syncSelectionRows();
   }
 
-  // Uzun basınca seçim çubuğu açılıp listeyi kaydırır; parmak kalkarken altına gelen öğeye dokunulmuş sayılmaz.
+  // Listedeki parçaya uzun basınca parmağın yanında açılan küçük menü
+  function openTrackMenu(id, x, y) {
+    const track = getTrackById(id);
+    if (!track) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay menu-overlay';
+    overlay.innerHTML = '<div class="track-menu" role="menu"><p></p></div>';
+    const menu = overlay.firstChild;
+    menu.setAttribute('aria-label', track.title);
+    menu.firstChild.textContent = track.title;
+    const item = (className, label, icon, action) => {
+      const button = document.createElement('button');
+      button.className = className;
+      button.setAttribute('role', 'menuitem');
+      button.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="${icon}"/></svg><span></span>`;
+      button.lastChild.textContent = label;
+      button.onclick = () => { overlay.remove(); action(); };
+      menu.append(button);
+    };
+    item('menu-edit', T`Bilgileri düzenle`, 'M3 17.250V21h3.750L17.800 9.900l-3.750-3.750zM20.700 7a1 1 0 0 0 0-1.400L18.400 3.300a1 1 0 0 0-1.400 0l-1.800 1.800 3.750 3.750z', () => { openEditPopoverId = id; renderPlaylist(); });
+    item('menu-add', T`Listeye ekle`, 'M4 6h11v2H4zm0 5h11v2H4zm0 5h7v2H4zm13-2h2v3h3v2h-3v3h-2v-3h-3v-2h3z', () => { openAddPopoverId = id; renderPlaylist(); });
+    if (!ownGroup()) item('menu-select', T`Seç`, 'M9 16.200 4.800 12l-1.400 1.400L9 19 21 7l-1.400-1.400z', () => toggleSelection(id));
+    item('menu-remove', T`Sil`, 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.500l-1-1h-5l-1 1H5v2h14z', () => askRemove(track));
+    // Açık alt menüyü kapatan sayfa dinleyicisi bu dokunuşu görmesin.
+    overlay.onclick = event => { event.stopPropagation(); if (event.target === overlay) overlay.remove(); };
+    document.body.append(overlay);
+    menu.style.left = `${Math.max(12, Math.min(x - 30, innerWidth - menu.offsetWidth - 12))}px`;
+    menu.style.top = `${Math.max(12, Math.min(y + 14, innerHeight - menu.offsetHeight - 12))}px`;
+  }
+  const askRemove = track => showConfirmModal(T`"${track.title}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.`, () => removeTrack(track.id));
+
+  // Uzun basınca menü ya da seçim çubuğu açılır; parmak kalkarken altına gelen öğeye dokunulmuş sayılmaz.
   document.addEventListener('pointerdown', () => { suppressNextClick = false; }, true);
   document.addEventListener('click', event => {
-    if (!suppressNextClick) return;
+    if (!suppressNextClick || !event.isTrusted) return; // Geri tuşunun yaptığı kapatma yutulmasın.
     suppressNextClick = false;
     event.preventDefault();
     event.stopPropagation();
@@ -526,12 +552,12 @@
     let timer = null, startX = 0, startY = 0;
     const cancel = () => { clearTimeout(timer); timer = null; };
     row.addEventListener('pointerdown', event => {
-      if (ownGroup() || event.target.closest('.track-actions, .popover')) return;
+      if (event.target.closest('.popover')) return;
       startX = event.clientX; startY = event.clientY;
       timer = setTimeout(() => {
         timer = null;
         suppressNextClick = true;
-        toggleSelection(id);
+        if (selectedTrackIds.size) toggleSelection(id); else openTrackMenu(id, startX, startY);
         navigator.vibrate?.(15);
       }, 450);
     });
@@ -632,8 +658,8 @@
   function renderPlaylist() {
     const filtered = getFilteredTracks();
     renderHead();
-    // Aramada listenin üstünde kategori kutuları durur; yazarken tek satıra küçülüp sonuçlara yer açar.
-    const above = activeView === 'search' ? [renderKindBoxes()] : [];
+    // Aramada kategori kutuları durur; yazarken tek satıra küçülüp sonuçlara yer açar.
+    const above = activeView === 'search' && currentFilter === 'all' ? [renderKindBoxes()] : [];
 
     if (activeView === 'library' && currentFilter === 'all') {
       renderGroups();
@@ -681,7 +707,6 @@
         (t.id === currentTrackId ? ' playing' : '') +
         (selectedTrackIds.has(t.id) ? ' selected' : '');
       row.addEventListener('click', (e) => {
-        if (e.target.closest('.track-actions')) return;
         // Dokununca çalar; seçim başladıysa seçer. Açık menü varken yalnızca menü kapanır.
         if (openAddPopoverId !== null || openEditPopoverId !== null) return;
         if (selectedTrackIds.size) toggleSelection(t.id);
@@ -716,50 +741,8 @@
         info.appendChild(artistEl);
       }
 
-      const actions = document.createElement('div');
-      actions.className = 'track-actions';
-
-      const addBtn = document.createElement('button');
-      addBtn.className = 'track-action-btn add-btn';
-      addBtn.title = selectedTrackIds.size > 0 && !ownGroup() ? T`Seçilenlerden grup oluştur` : T`Listeye ekle`;
-      addBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-5 8h-2v2h-1.5v-2h-2v-1.5h2v-2H15v2h2V14z"/></svg>';
-      addBtn.onclick = (e) => {
-        e.stopPropagation();
-        if (selectedTrackIds.size > 0 && !ownGroup()) {
-          showCreateGroupForSelected();
-          return;
-        }
-        openEditPopoverId = null;
-        openAddPopoverId = openAddPopoverId === t.id ? null : t.id;
-        renderPlaylist();
-      };
-      actions.appendChild(addBtn);
-
-      const moreBtn = document.createElement('button');
-      moreBtn.className = 'track-action-btn more-btn';
-      moreBtn.title = T`Düzenle`;
-      moreBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z"/></svg>';
-      moreBtn.onclick = (e) => {
-        e.stopPropagation();
-        openAddPopoverId = null;
-        openEditPopoverId = openEditPopoverId === t.id ? null : t.id;
-        renderPlaylist();
-      };
-      actions.appendChild(moreBtn);
-
-      const remove = document.createElement('button');
-      remove.className = 'track-action-btn remove-btn';
-      remove.title = T`Kaldır`;
-      remove.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
-      remove.onclick = (e) => {
-        e.stopPropagation();
-        showConfirmModal(T`"${t.title}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.`, () => removeTrack(t.id));
-      };
-      actions.appendChild(remove);
-
       row.appendChild(idx);
       row.appendChild(info);
-      row.appendChild(actions);
 
       if (openAddPopoverId === t.id) row.appendChild(renderAddPopover(t));
       if (openEditPopoverId === t.id) row.appendChild(renderEditPopover(t));
@@ -1190,7 +1173,7 @@
     const add = groupTile(T`Yeni grup`, 'group-box group-new', () => showCreateGroup([]));
     add.box.textContent = '+';
     const added = groupTile(ADDED_GROUP.name, 'group-box group-added', () => openGroup(ADDED), T`${count(ADDED)} parça`);
-    added.box.innerHTML = FLAME;
+    added.box.innerHTML = ADDED_ICON;
     return [added.tile, ...tiles, add.tile];
   }
 
@@ -1353,7 +1336,7 @@
   players.forEach(player => ['timeupdate', 'ended', 'error'].forEach(type => player.addEventListener(type, () => { if (player === tail) fadeTail(); })));
   // Şarkının son saniyelerinde sıradakini öteki oynatıcıda başlatır; biten kısılarak alttan sürer.
   function crossfade() {
-    if (!window.PikapPlayback.crossfade() || stopped() || !(audio.duration >= 15) || audio.duration - audio.currentTime > FADE_OUT) return;
+    if (!window.PikapPlayback.crossfade() || window.PikapLyrics.syncing() || stopped() || !(audio.duration >= 15) || audio.duration - audio.currentTime > FADE_OUT) return;
     if (sleep?.atEnd || repeatMode === 3 || (repeatMode > 0 && remainingRepeats > 0) || nextBtn.disabled) return;
     const old = audio, oldGain = trackGain;
     stopTail();
@@ -1451,6 +1434,7 @@
   onAudio('ended', () => {
     flushStint();
     playCountedForLoad = false;
+    if (window.PikapLyrics.ended()) { setPlayingState(false); return; } // Sözler eşleştirilirken sıradakine geçilmez.
     if (sleep?.atEnd) { sleep = null; renderSleep(); setPlayingState(false); return; }
     if (repeatMode === 3) { audio.currentTime = 0; playAudio(); return; }
     if (repeatMode > 0 && remainingRepeats > 0) { remainingRepeats--; audio.currentTime = 0; playAudio(); return; }

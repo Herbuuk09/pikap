@@ -10,20 +10,20 @@ Pikap: Çevrimdışı Müzik Çalar
 
 **Kısa açıklama** (en çok 80 karakter)
 
-Telefonundaki şarkıları pikap havasında çal. Reklamsız, hesapsız, internetsiz.
+Telefonundaki şarkıları pikap havasında çal. Reklamsız. Hesabın telefonunda kalır, e-posta istenmez.
 
 **Tam açıklama**
 
 Pikap, telefonundaki müzik dosyalarını dönen bir plak eşliğinde çalan küçük ve sade bir müzik çalardır.
 
-• İnternet istemez, internet izni bile yoktur
+• Müzik için internet gerekmez
 • Reklam ve hesap yok
 • Ekran kapalıyken çalmaya devam eder; bildirimden ve kulaklıktan yönetilir
 • Ekolayzer, ses eşitleme ve kesintisiz geçiş
 • Ana ekran widget'ı ve uyku zamanlayıcısı
 • Şarkılarını gruplara ayır
 • Şarkı, podcast ve sesli kitapları ayrı ayrı gör
-• Parça sözlerini ekle; zamanlı sözlerde söylenen satır parlar
+• Şarkı sözlerini internetten bulur ya da sen eklersin; zamanlı sözlerde söylenen satır parlar
 • Listelerini OneDrive'a ya da Google Drive'a yedekle
 • Türkçe ve İngilizce
 • Kaldığın yerden devam et
@@ -44,7 +44,9 @@ Son kararı formu dolduran verir; uygulamanın şu anki hâline uyan yanıtlar:
 
 - **Reklam:** yok.
 - **Uygulamaya erişim:** bütün bölümler özel erişim olmadan açık.
-- **Veri güvenliği:** veri toplanmıyor ve paylaşılmıyor. Her şey telefonda kalıyor.
+- **Veri güvenliği:** geliştiriciye hiçbir veri gitmez. Söz araması açıkken çalan şarkının adı ve sanatçısı LRCLIB'e (lrclib.net) şifreli bağlantıyla gönderilir; Google bunu telefondan çıkan veri sayar, "veri yok" deme. Amaç uygulama işlevi, kullanıcı Ses ayarlarından kapatabilir.
+- **Uygulama erişimi:** ilk açılışta bir kullanıcı adı yazmak yeter; hesap yalnızca telefondadır, inceleyene giriş bilgisi gerekmez.
+- **Şarkı sözleri:** sözlerin telif hakkı sahiplerindedir ve LRCLIB'in ücretsiz olması kullanım izni sayılmaz. Play'e göndermeden önce buna karar ver; istersen söz araması kapalı gelsin.
 - **Ön plan hizmeti (medya oynatma):** ekran kapalıyken müziğin sürmesi için. Google kısa bir video bağlantısı isteyebilir: şarkıyı başlat, ekranı kilitle, bildirimden duraklat.
 - **Hedef kitle ve içerik derecelendirmesi:** anketi kendin doldur.
 

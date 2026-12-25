@@ -1,6 +1,7 @@
 'use strict';
 // Kategoriler, hesap satırı ve arama kutuları: node tests/kategori.cjs
 const assert = require('node:assert/strict');
+const { menu } = require('./ortak.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) => {
@@ -26,8 +27,9 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
 
   await page.addSongs();
   const all = await names();
+  assert.equal(await page.locator('.track-row button:not(.idx-btn)').count(), 0, 'satırda düğme yok'); assert.equal(await page.locator('#libraryNote').innerText(), ''); assert.ok(await page.locator('#groupBack').isVisible());
   const edit = async (index, kind, artist) => {
-    await page.locator('.more-btn').nth(index).tap();
+    await menu(page.locator('.track-row').nth(index), 'edit');
     if (kind) await page.locator('.kind-choice button', { hasText: kind }).tap();
     if (artist !== undefined) await page.locator('.edit-field input').nth(1).fill(artist);
     if (index === 0) { await page.waitForTimeout(300); await page.shot('k-4-duzenle'); }
@@ -53,7 +55,9 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
   // Birkaç parçanın kategorisi birlikte değişir
   const row = page.locator('.track-row .track-name').first();
   await row.dispatchEvent('pointerdown', { isPrimary: true, clientX: 100, clientY: 300 }); await page.waitForTimeout(520); await row.dispatchEvent('pointerup', { isPrimary: true });
-  await page.waitForTimeout(200); await page.shot('k-6-secim');
+  await page.waitForTimeout(200); await page.shot('k-6-menu');
+  assert.deepEqual(await page.locator('.track-menu button').allInnerTexts(), ['Bilgileri düzenle', 'Listeye ekle', 'Seç', 'Sil']);
+  await page.tap('.menu-select'); await page.waitForTimeout(200); await page.shot('k-6-secim');
   await page.tap('#selectionKindBtn'); await page.waitForTimeout(250); await page.shot('k-7-kategori');
   await page.locator('.kind-option', { hasText: 'Sesli kitap' }).tap();
   assert.deepEqual(await names(), [all[2]]);
@@ -66,8 +70,10 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
   await nav(1);
   assert.deepEqual(await page.locator('.kind-box small').allInnerTexts(), ['2 parça', '2 sanatçı', '1 parça', '0 parça']);
   assert.equal((await names()).length, 0, 'kutu seçilmeden liste yok');
+  const heading = () => page.locator('#viewTitle').innerText();
   await page.waitForTimeout(300); await page.shot('k-8-ara');
   await box('music').tap();
+  assert.equal(await heading(), 'Tüm Müzikler'); assert.equal(await page.locator('.kind-box').count(), 0, 'kategori kendi sayfasında açılır');
   assert.deepEqual(await page.locator('.artist-heading').allInnerTexts(), ['Ayla', 'Zeki']);
   assert.deepEqual(await names(), [all[2], all[1]]);
   await page.waitForTimeout(300); await page.shot('k-9-muzikler');
@@ -78,14 +84,28 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
   await box('podcast').tap();
   await page.fill('#searchInput', 'deneme'); await page.waitForTimeout(250);
   assert.deepEqual(await names(), [all[0]], 'arama seçili kategoride');
-  assert.equal(await box('podcast').getAttribute('aria-pressed'), 'true');
+  assert.equal(await heading(), 'Tüm Podcastler');
   assert.equal(await page.locator('#searchInput').getAttribute('placeholder'), 'Podcastler içinde ara...');
   await page.waitForTimeout(200); await page.shot('k-11-kategoride-ara');
   await page.fill('#searchInput', all[1]); await page.waitForTimeout(250); assert.equal((await names()).length, 0, 'başka kategorideki çıkmaz');
-  await page.fill('#searchInput', ''); await page.waitForTimeout(250);
-  await box('podcast').tap();
+  await page.evaluate(() => PikapMobile.back());
+  assert.equal(await heading(), 'Ara'); assert.equal(await box('podcast').isVisible(), true, 'geri tuşu kutulara döner');
+  await box('book').tap(); assert.equal(await heading(), 'Tüm Sesli Kitaplar'); await page.tap('#groupBack');
+  await box('song').tap(); assert.equal(await heading(), 'Tüm Şarkılar'); await page.waitForTimeout(300); await page.shot('k-12-tum-sarkilar'); await nav(1);
   assert.equal((await names()).length, 0);
   await page.fill('#searchInput', 'deneme'); await page.waitForTimeout(250); assert.equal((await names()).length, 3, 'kutu seçilmeden hepsinde arar');
+
+  // Uzun basınca küçük menü: düzenle, listeye ekle, sil; dışına dokununca kapanır
+  await page.showSongs();
+  const hold = async index => { const target = page.locator('.track-row .track-name').nth(index), at = await target.boundingBox(); await target.dispatchEvent('pointerdown', { isPrimary: true, clientX: at.x + 40, clientY: at.y + 10 }); await page.waitForSelector('.track-menu'); await target.dispatchEvent('pointerup', { isPrimary: true }); };
+  await hold(2);
+  const card = await page.locator('.track-menu').boundingBox(); assert.ok(card.x >= 0 && card.x + card.width <= 390 && card.y + card.height <= 800, 'menü ekrana sığar');
+  await page.tap('.menu-edit'); assert.ok(await page.locator('.popover .edit-save-btn').isVisible()); assert.equal(await page.locator('.popover', { hasText: 'Puan' }).count(), 0);
+  await page.evaluate(() => PikapMobile.back());
+  await hold(1); await page.tap('.menu-add'); assert.ok(await page.locator('.popover').isVisible()); await page.evaluate(() => PikapMobile.back());
+  await hold(0); await page.evaluate(() => PikapMobile.back()); assert.equal(await page.locator('.track-menu').count(), 0);
+  await hold(0); await page.tap('.menu-remove'); assert.match(await page.locator('.modal-message').innerText(), /kaldırılsın mı/); await page.tap('.modal-btn-secondary');
+  assert.equal((await names()).length, 3);
 
   // Yeniden açılınca durur; adı belli olanlar kendiliğinden ayrılır
   await page.reload(); await page.waitForSelector('.last-card');

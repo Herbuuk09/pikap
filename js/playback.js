@@ -36,14 +36,11 @@
     next();
   }
 
-  function open() {
-    const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.innerHTML = `<div class="modal-card sound-card" role="dialog" aria-label="${T`Ses ayarları`}"><div class="stats-head"><h2>${T`Ses ayarları`}</h2><button class="stats-close" aria-label="${T`Kapat`}">✕</button></div><div class="sound-rows"></div></div>`;
-    overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
-    overlay.querySelector('.stats-close').onclick = () => overlay.remove();
+  // Ayar düğmelerini verilen kutuya ekler; karşılama ekranı da kullanır.
+  function settings(box) {
     function row(className, name, note, isOn, change) {
       const button = document.createElement('button');
+      button.type = 'button';
       button.className = `switch-row ${className}`;
       button.setAttribute('role', 'switch');
       button.innerHTML = '<span><b></b><small></small></span><i></i>';
@@ -52,11 +49,20 @@
       const show = () => button.setAttribute('aria-checked', String(isOn()));
       button.onclick = () => { change(!isOn()); show(); };
       show();
-      overlay.querySelector('.sound-rows').append(button);
+      box.append(button);
     }
+    row('set-lyrics', T`Sözleri internetten bul`, T`Çalan şarkının adı ve sanatçısı LRCLIB söz arşivinde aranır.`, window.PikapLyrics.isOnline, window.PikapLyrics.setOnline);
     const save = name => value => { options[name] = value; storageSet(name, value); };
     row('set-crossfade', T`Kesintisiz geçiş`, T`Şarkı biterken sıradaki başlar, arada sessizlik olmaz.`, () => options.crossfade, save('crossfade'));
     row('set-normalize', T`Ses eşitleme`, T`Çok yüksek kaydedilmiş şarkıları kısar, ses şarkıdan şarkıya zıplamaz.`, () => options.normalize, value => { save('normalize')(value); window.PikapPlayer.volumeChanged(); });
+  }
+  function open() {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal-card sound-card" role="dialog" aria-label="${T`Ses ayarları`}"><div class="stats-head"><h2>${T`Ses ayarları`}</h2><button class="stats-close" aria-label="${T`Kapat`}">✕</button></div><div class="sound-rows"></div></div>`;
+    overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
+    overlay.querySelector('.stats-close').onclick = () => overlay.remove();
+    settings(overlay.querySelector('.sound-rows'));
     const equalizer = document.createElement('button');
     equalizer.className = 'modal-btn modal-btn-primary open-eq';
     equalizer.textContent = T`Ekolayzer`;
@@ -65,5 +71,5 @@
     document.body.append(overlay);
   }
 
-  window.PikapPlayback = Object.freeze({ gain, scan, measured, open, crossfade: () => options.crossfade });
+  window.PikapPlayback = Object.freeze({ gain, scan, measured, open, settings, crossfade: () => options.crossfade });
 })();

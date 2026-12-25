@@ -2,6 +2,7 @@ package com.pikap.player;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -57,7 +58,7 @@ import org.json.JSONObject;
 
 /** Arayüzü WebView içinde açar ve telefona özgü işleri sağlar. */
 public class MainActivity extends Activity {
-    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2, REQUEST_IMAGE = 4, REQUEST_BACKUP = 5;
+    private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2, REQUEST_IMAGE = 4, REQUEST_BACKUP = 5, REQUEST_OWNER = 6;
     private static final String ONEDRIVE = "com.microsoft.skydrive", DRIVE = "com.google.android.apps.docs";
     static final int REQUEST_INSTALL = 3;
     private static final String STORAGE = "com.android.externalstorage.documents";
@@ -102,7 +103,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccessFromFileURLs(true); // Ekolayzer şarkının sesini işleyebilsin; sayfa yalnızca paketten açılır.
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportZoom(false);
-        settings.setBlockNetworkLoads(true); // Sayfa internete çıkmaz; izin yalnızca güncelleme kontrolü içindir.
+        settings.setBlockNetworkLoads(true); // Sayfa internete çıkmaz; güncellemeye Updater, sözlere Archive bakar.
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.addJavascriptInterface(new Bridge(), "PikapNative");
         web.setWebViewClient(new WebViewClient() {
@@ -379,6 +380,8 @@ public class MainActivity extends Activity {
         } else if (request == REQUEST_IMAGE) {
             if (imageCallback != null) imageCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             imageCallback = null;
+        } else if (request == REQUEST_OWNER) {
+            js("PikapMobile.ownerConfirmed('" + (result == RESULT_OK ? "yes" : "no") + "')");
         } else if (request == REQUEST_BACKUP) {
             if (result != RESULT_OK || data == null || data.getData() == null) return;
             backupSource = data.getData();
@@ -538,6 +541,33 @@ public class MainActivity extends Activity {
                     android.util.Log.w("Pikap", "Sözler okunamadı", error);
                 }
                 String code = "PikapMobile.lyricsRead(" + id + "," + (text == null ? "null" : JSONObject.quote(text)) + ")";
+                main.post(() -> js(code));
+            }).start();
+        }
+
+        /** Pikap şifresini unutan kişiden telefonun kendi kilidini açmasını ister. */
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public void confirmOwner(String title, String message) {
+            main.post(() -> {
+                Intent lock = getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent(title, message);
+                if (lock == null) js("PikapMobile.ownerConfirmed('missing')");
+                else startActivityForResult(lock, REQUEST_OWNER);
+            });
+        }
+
+        /** Söz arşivinde arar; bağlantı yoksa durum 0 döner. */
+        @JavascriptInterface
+        public void searchLyrics(int id, String query) {
+            new Thread(() -> {
+                String result = "0,'',0";
+                try {
+                    Archive answer = Archive.search(query);
+                    result = answer.status + "," + JSONObject.quote(answer.body) + "," + answer.wait;
+                } catch (IOException | RuntimeException error) {
+                    android.util.Log.i("Pikap", "Söz arşivine bağlanılamadı: " + error);
+                }
+                String code = "PikapMobile.lyricsSearched(" + id + "," + result + ")";
                 main.post(() -> js(code));
             }).start();
         }

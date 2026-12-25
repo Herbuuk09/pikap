@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pikap.player">
-    <!-- github: Play Store sürümünde derle.cjs bu bölümleri çıkarır. Yalnızca yeni sürüme bakıp kurmak içindir. -->
+    <!-- Sözleri arşivde aramak, GitHub sürümünde bir de yeni sürüme bakmak için -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- github: Play Store sürümünde derle.cjs bu bölümleri çıkarır. Yalnızca yeni sürümü kurmak içindir. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- /github -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />

@@ -1,5 +1,5 @@
 // Yedekleme penceresi. Yedek dosyasını Android tarafı hazırlar, yüklemeyi telefondaki OneDrive ya da Google Drive uygulaması yapar;
-// Pikap internete çıkmaz ve bu hesapları görmez.
+// Pikap bu hesapları görmez.
 (() => {
   'use strict';
   const { storageGet, storageSet, snapshot, replaceAll } = window.PikapStorage;
@@ -25,22 +25,31 @@
   async function collect(songs) {
     const storage = snapshot();
     delete storage[LAST];
+    delete storage['welcome-step'];
+    // Şifre buluta gitmez; geri yükleyen kişi yenisini koyar.
+    if (storage.account) storage.account = JSON.stringify({ ...JSON.parse(storage.account), password: null });
     delete storage.equalizer; // Her telefonda ayrıca denenmesi gerekir.
     return JSON.stringify({ format: 1, created: Date.now(), songs, storage, images: window.PikapImages.all(), lyrics: await window.PikapLyrics.all() });
   }
 
-  async function open() {
+  // restoreOnly: karşılama ekranında yalnızca geri yükleme gösterilir.
+  async function open(restoreOnly = false) {
     sheet?.remove();
     sheet = document.createElement('div');
     sheet.className = 'modal-overlay';
     sheet.innerHTML = `<div class="modal-card update-card backup-card" role="dialog" aria-label="${T`Yedekleme`}">
-      <div class="stats-head"><h2>${T`Yedekleme`}</h2><button class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
+      <div class="stats-head"><h2>${restoreOnly ? T`Yedekten geri yükle` : T`Yedekleme`}</h2><button class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
       <p class="group-modal-info">${T`Listelerin, görsellerin ve istatistiklerin tek dosya olarak seçtiğin buluta kaydedilir.`}</p>
       <label class="popover-item backup-songs"><input type="checkbox" checked><span></span></label>
       <p class="modal-message backup-note" role="status"></p><div class="last-bar" hidden><i></i></div>
       <div class="backup-actions"><button class="modal-btn modal-btn-primary" data-cloud="onedrive">${T`OneDrive'a yedekle`}</button><button class="modal-btn modal-btn-primary" data-cloud="drive">${T`Google Drive'a yedekle`}</button><button class="modal-btn modal-btn-secondary">${T`Yedekten geri yükle`}</button></div>
       <button class="update-browser" hidden>${T`Başka yere kaydet`}</button>
     </div>`;
+    if (restoreOnly) {
+      sheet.querySelector('.backup-card').classList.add('restore-only');
+      sheet.querySelector('.group-modal-info').textContent = T`OneDrive, Google Drive ya da telefonundaki yedek dosyanı seç.`;
+      sheet.querySelector('.modal-btn-secondary').textContent = T`Yedek dosyasını seç`;
+    }
     const overlay = sheet, withSongs = overlay.querySelector('input');
     overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
     overlay.querySelector('.stats-close').onclick = () => overlay.remove();
@@ -56,6 +65,7 @@
     overlay.querySelector('.modal-btn-secondary').onclick = () => window.PikapNative.chooseBackup();
     overlay.querySelector('.update-browser').onclick = () => { cloud = ''; window.PikapNative.shareBackup(); };
     document.body.append(overlay);
+    if (restoreOnly) { say(''); return; }
     const last = await storageGet(LAST);
     say(busy ? T`Yedekleme sürüyor…` : last ? T`Son yedek: ${day(last.time || last) + (CLOUDS[last.cloud] ? `, ${CLOUDS[last.cloud]}` : '')}` : T`Henüz yedek almadın.`);
   }
@@ -110,7 +120,8 @@
       const others = (await storageGet(CATALOG) || []).filter(song => !known.has(key(song)));
       storage[CATALOG] = JSON.stringify([...songs, ...others]);
       storage[LAST] = JSON.stringify(chosen.created);
-      const equalizer = snapshot().equalizer;
+      const { equalizer, account } = snapshot();
+      if (account) storage.account = account; // Bu telefonun şifresi ve girişi korunur.
       if (equalizer) storage.equalizer = equalizer; else delete storage.equalizer;
       await window.PikapImages.add(chosen.images || {});
       await window.PikapLyrics.add(chosen.lyrics || {});

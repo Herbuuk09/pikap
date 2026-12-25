@@ -1,6 +1,6 @@
 # Pikap
 
-Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir telefon uygulaması. Android 8 ve üzerinde çalışır. Müzik için internet gerekmez; internet izni yalnızca GitHub'daki son sürüme bakmak ve onaylarsanız indirip kurmak içindir.
+Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küçük bir telefon uygulaması. Android 8 ve üzerinde çalışır. Müzik için internet gerekmez; internet izni sözleri LRCLIB arşivinde aramak (Ses ayarlarından kapatılabilir), GitHub'daki son sürüme bakmak ve onaylarsanız indirip kurmak içindir.
 
 ## İndirme ve güncelleme
 
@@ -22,7 +22,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 
 ## Play Store
 
-`npm run play`, `mobil/Pikap.aab` dosyasını üretir. Bu sürümde internet ve kurulum izni yoktur, uygulama kendini güncellemez. `C:\Android\Sdk` içinde `bundletool-all-1.18.3.jar` da gerekir. Yükleme anahtarı `mobil/imza/` içindedir. Mağaza metinleri ve görselleri `magaza/` klasöründedir; gizlilik politikası `docs/gizlilik.html` dosyasıdır ve GitHub Pages'te yayınlanır.
+`npm run play`, `mobil/Pikap.aab` dosyasını üretir. Bu sürümde kurulum izni yoktur, uygulama kendini güncellemez. `C:\Android\Sdk` içinde `bundletool-all-1.18.3.jar` da gerekir. Yükleme anahtarı `mobil/imza/` içindedir. Mağaza metinleri ve görselleri `magaza/` klasöründedir; gizlilik politikası `docs/gizlilik.html` dosyasıdır ve GitHub Pages'te yayınlanır.
 
 ## Dosyalar
 
