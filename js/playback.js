@@ -1,4 +1,4 @@
-// Ses ayarları: plak sesi, kesintisiz geçiş ve ses eşitleme.
+// Ses ayarları: kesintisiz geçiş ve ses eşitleme.
 (() => {
   'use strict';
   const { storageGet, storageSet } = window.PikapStorage;
@@ -55,7 +55,6 @@
       overlay.querySelector('.sound-rows').append(button);
     }
     const save = name => value => { options[name] = value; storageSet(name, value); };
-    row('set-needle', T`Plak sesi`, T`Parça başlarken iğne sesi duyulur.`, window.PikapSound.isEnabled, window.PikapSound.setEnabled);
     row('set-crossfade', T`Kesintisiz geçiş`, T`Şarkı biterken sıradaki başlar, arada sessizlik olmaz.`, () => options.crossfade, save('crossfade'));
     row('set-normalize', T`Ses eşitleme`, T`Çok yüksek kaydedilmiş şarkıları kısar, ses şarkıdan şarkıya zıplamaz.`, () => options.normalize, value => { save('normalize')(value); window.PikapPlayer.volumeChanged(); });
     const equalizer = document.createElement('button');

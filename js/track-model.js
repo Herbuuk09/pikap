@@ -34,7 +34,7 @@
       totalListeningSeconds: Number.isFinite(Number(data.totalListeningSeconds)) ? Math.max(0, Number(data.totalListeningSeconds)) : 0,
       favorite: data.favorite === true,
       rating: typeof data.rating === 'number' && Number.isFinite(data.rating) ? Math.min(5, Math.max(0, Math.round(data.rating))) : null,
-      kind: ['podcast', 'book'].includes(data.kind) ? data.kind : 'song'
+      kind: ['music', 'podcast', 'book'].includes(data.kind) ? data.kind : 'song'
     };
   }
   function serialize(track) {

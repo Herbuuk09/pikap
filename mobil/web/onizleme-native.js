@@ -34,10 +34,12 @@ window.PikapNative = {
   shareBackup: () => window.PikapMobile.backupState('sent', ''),
   chooseBackup: () => window.PikapMobile.backupChosen(window.lastBackup?.data || ''),
   restoreSongs: () => setTimeout(() => window.PikapMobile.backupRestored({}), 60),
+  reload: () => location.reload(),
   language: code => { window.nativeLanguage = code; },
   canAddWidget: () => true,
   addWidget() { window.widgetAsked = true; },
   measure: (id, path) => { (window.measuredPaths ||= []).push(path); setTimeout(() => window.PikapMobile.measured(id, window.testLevels?.[decodeURIComponent(path.split('/').pop())] ?? null), 20); },
+  readLyrics: (id, path) => setTimeout(() => window.PikapMobile.lyricsRead(id, window.testLyrics?.[decodeURIComponent(path.split('/').pop())] ?? null), 20),
   cover: picture => { window.lastNativeCover = picture; },
   state: (...state) => { window.lastNativeState = state; }
 };

@@ -44,7 +44,7 @@ public class PlayerService extends Service {
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (playing) MainActivity.command("toggle", 0); // Kulaklık çıkarıldı.
+            if (playing) MainActivity.command("stop", 0); // Kulaklık çıkarıldı: kısılmadan hemen susar.
         }
     };
 

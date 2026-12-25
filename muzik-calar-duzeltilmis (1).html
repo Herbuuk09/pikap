@@ -11,8 +11,8 @@
 <script src="js/i18n.js" defer></script>
 <script src="js/storage.js" defer></script>
 <script src="js/bubble.js" defer></script>
-<script src="js/sound.js" defer></script>
 <script src="js/images.js" defer></script>
+<script src="js/lyrics.js" defer></script>
 <script src="js/equalizer.js" defer></script>
 <script src="js/playback.js" defer></script>
 <script src="js/backup.js" defer></script>
@@ -29,11 +29,6 @@
       <button class="player-close" id="playerClose" aria-label="Ana sayfaya dön" title="Ana sayfa">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
       </button>
-      <div class="player-tools">
-        <button id="imageBtn" aria-label="Şarkıya görsel ekle"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5v14H5V5h14m0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4.9 8.9-3 3.9L9 13.1 6 17h12z"/></svg></button>
-        <button id="eqBtn" aria-label="Ekolayzer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 4v6M6 15v5M12 4v2M12 11v9M18 4v9M18 18v2"/><circle cx="6" cy="12.500" r="2.200"/><circle cx="12" cy="8.500" r="2.200"/><circle cx="18" cy="15.500" r="2.200"/></svg></button>
-        <button id="sleepBtn" aria-label="Uyku zamanlayıcısı"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.2"/><path d="M12 9v4.2l2.6 1.6M3 6.6 6.2 3.8M21 6.6l-3.2-2.8M6.8 18.6 5.2 20.6M17.2 18.6l1.6 2"/></svg><span></span></button>
-      </div>
       <div class="platter-wrap">
         <!-- Pikap gövdesi: plağın çevresinde ince bir kenar bırakır, sağ üste uzanır, kol ucundaki yuvaya bağlanır. Koordinatlar plakla aynı (220x220). -->
         <svg class="plinth" viewBox="0 0 220 220" aria-hidden="true">
@@ -69,8 +64,22 @@
         </div>
       </div>
 
-      <div class="title-row"><p class="track-title" id="trackTitle">Çalınmıyor</p><button id="likeBtn"></button></div>
-      <p class="track-sub" id="trackSub">Ekle düğmesiyle şarkı ekleyin</p>
+      <div class="title-row">
+        <div class="title-text">
+          <p class="track-title" id="trackTitle">Çalınmıyor</p>
+          <p class="track-sub" id="trackSub">Ekle düğmesiyle şarkı ekleyin</p>
+        </div>
+        <div class="player-tools">
+          <button id="eqBtn" aria-label="Ekolayzer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 4v6M6 15v5M12 4v2M12 11v9M18 4v9M18 18v2"/><circle cx="6" cy="12.500" r="2.200"/><circle cx="12" cy="8.500" r="2.200"/><circle cx="18" cy="15.500" r="2.200"/></svg></button>
+          <button id="sleepBtn" aria-label="Uyku zamanlayıcısı"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.2"/><path d="M12 9v4.2l2.6 1.6M3 6.6 6.2 3.8M21 6.6l-3.2-2.8M6.8 18.6 5.2 20.6M17.2 18.6l1.6 2"/></svg><span></span></button>
+        </div>
+      </div>
+
+      <div class="seek-row">
+        <span id="curTime">0:00</span>
+        <input type="range" id="seek" aria-label="Çalma konumu" step="0.1" min="0" max="100" value="0" disabled>
+        <span id="durTime">0:00</span>
+      </div>
 
       <div class="controls">
         <button class="ctrl-btn small-btn" id="shuffleBtn" title="Karıştır">
@@ -91,11 +100,12 @@
         </button>
       </div>
 
-      <div class="seek-row">
-        <span id="curTime">0:00</span>
-        <input type="range" id="seek" aria-label="Çalma konumu" step="0.1" min="0" max="100" value="0" disabled>
-        <span id="durTime">0:00</span>
-      </div>
+      <section class="lyrics" id="lyrics" aria-label="Sözler" hidden>
+        <div class="lyrics-head"><h2>Sözler</h2>
+          <button class="lyrics-edit" aria-label="Sözleri düzenle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 19z"/></svg></button>
+        </div>
+        <div class="lyrics-body"></div>
+      </section>
     </div>
 
     <div class="side">

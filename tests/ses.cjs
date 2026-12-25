@@ -47,6 +47,28 @@ require('./ortak.cjs')(5297, 'Ses kontrolleri', async ({ open, errors }) => {
   assert.ok(position > 3 && position < 8, `yeni şarkı kesilmeden sürer: ${position}`);
   assert.equal(await page.evaluate(() => PikapPlayer.isPlaying()), true);
 
+  // Duraklatınca ses kısılarak susar, sürdürünce yavaşça açılır; arada fikir değiştirilebilir
+  const volumes = async () => { const seen = []; for (let i = 0; i < 10; i++) { seen.push(await page.evaluate(() => { const player = document.getElementById('audio'); return player.paused ? 0 : player.volume; })); await page.waitForTimeout(35); } return seen; };
+  const falls = list => list.every((value, i) => !i || value <= list[i - 1] + .001), rises = list => list.every((value, i) => !i || value >= list[i - 1] - .001);
+  await page.evaluate(() => PikapPlayer.togglePlayback());
+  assert.equal(await page.evaluate(() => PikapPlayer.isPlaying()), false, 'düğme hemen değişir');
+  const down = await volumes();
+  assert.ok(falls(down) && down[0] > .3 && down.some(value => value > .02 && value < .3), `yavaşça kısılır: ${down}`);
+  await until(() => document.getElementById('audio').paused);
+  await page.evaluate(() => PikapPlayer.togglePlayback());
+  const up = await volumes();
+  assert.ok(rises(up) && up[1] < .2 && up[9] > .2, `yavaşça açılır: ${up}`);
+  await until(() => document.getElementById('audio').volume > .5);
+  await page.evaluate(() => PikapPlayer.togglePlayback()); await page.waitForTimeout(100);
+  await page.evaluate(() => PikapPlayer.togglePlayback());
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => PikapPlayer.isPlaying() && !document.getElementById('audio').paused), true, 'kısılırken basınca sürer');
+  await until(() => document.getElementById('audio').volume > .5);
+  // Kısılırken başka parçaya geçince eskisi hemen susar; kulaklık çıkınca beklemeden durur
+  await page.evaluate(() => { PikapPlayer.togglePlayback(); PikapMobile.command('stop'); });
+  assert.equal(await playing(), 0);
+  await page.evaluate(() => PikapPlayer.togglePlayback()); await until(() => document.getElementById('audio').volume > .5);
+
   // Üst üste çalarken duraklatmak ikisini de durdurur; elle değiştirmek eskisini susturur
   await time(14.6);
   await until(() => document.getElementById('trackTitle').textContent === 'Deneme sesi 3');

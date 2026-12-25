@@ -19,10 +19,10 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
   await nav(1); await page.waitForTimeout(300);
   assert.deepEqual(await page.locator('.kind-box b').allInnerTexts(), ['Şarkılar', 'Müzikler', 'Podcastler', 'Sesli kitaplar']);
   assert.ok((await box('song').boundingBox()).y > (await page.locator('.search-row').boundingBox()).y, 'kutular aramanın altında');
-  assert.deepEqual(await avatar(), place); await page.shot('k-2-bos-ara');
+  assert.equal(await page.locator('#accountBtn').isVisible(), false, 'hesap yalnızca ana sayfada'); await page.shot('k-2-bos-ara');
   await nav(2); await page.waitForTimeout(300);
-  assert.deepEqual(await avatar(), place); await page.shot('k-3-bos-kitaplik');
-  assert.deepEqual(await page.locator('.group-grid b').allInnerTexts(), ['Beğenilenler', 'Yeni grup']);
+  assert.equal(await page.locator('#accountBtn').isVisible(), false); await page.shot('k-3-bos-kitaplik');
+  assert.deepEqual(await page.locator('.group-grid b').allInnerTexts(), ['Eklenenler', 'Yeni grup']);
 
   await page.addSongs();
   const all = await names();
@@ -34,7 +34,7 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
     await page.locator('.popover .edit-save-btn').tap();
   };
   await edit(0, 'Podcast');
-  await page.locator('.track-row', { hasText: all[0] }).waitFor();
+  await nav(0); await page.waitForTimeout(500); await page.shot('k-10-ana'); assert.equal((await names()).length, 0, 'ana sayfada parça listesi yok');
   await chip('Podcastler').tap();
   assert.deepEqual(await names(), [all[0]]);
   assert.equal(await page.locator('.last-card').count(), 0, 'kategoride yalnızca liste');
@@ -61,10 +61,11 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
   assert.deepEqual(await names(), [all[1]]);
 
   // Arama kutuları: kategoriye göre süzer, yazınca yer açar, ikinci dokunuş hepsini getirir
-  await chip('Tümü').tap();
+  await chip('Tümü').tap(); await page.showSongs();
   await edit(1, 'Şarkı', 'Zeki'); await edit(2, null, 'Ayla');
   await nav(1);
   assert.deepEqual(await page.locator('.kind-box small').allInnerTexts(), ['2 parça', '2 sanatçı', '1 parça', '0 parça']);
+  assert.equal((await names()).length, 0, 'kutu seçilmeden liste yok');
   await page.waitForTimeout(300); await page.shot('k-8-ara');
   await box('music').tap();
   assert.deepEqual(await page.locator('.artist-heading').allInnerTexts(), ['Ayla', 'Zeki']);
@@ -77,13 +78,17 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
   await box('podcast').tap();
   await page.fill('#searchInput', 'deneme'); await page.waitForTimeout(250);
   assert.deepEqual(await names(), [all[0]], 'arama seçili kategoride');
-  assert.equal(await page.locator('.kind-box').count(), 0);
+  assert.equal(await box('podcast').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#searchInput').getAttribute('placeholder'), 'Podcastler içinde ara...');
+  await page.waitForTimeout(200); await page.shot('k-11-kategoride-ara');
+  await page.fill('#searchInput', all[1]); await page.waitForTimeout(250); assert.equal((await names()).length, 0, 'başka kategorideki çıkmaz');
   await page.fill('#searchInput', ''); await page.waitForTimeout(250);
   await box('podcast').tap();
-  assert.equal((await names()).length, 3);
+  assert.equal((await names()).length, 0);
+  await page.fill('#searchInput', 'deneme'); await page.waitForTimeout(250); assert.equal((await names()).length, 3, 'kutu seçilmeden hepsinde arar');
 
   // Yeniden açılınca durur; adı belli olanlar kendiliğinden ayrılır
-  await page.reload(); await page.waitForSelector('.track-row');
+  await page.reload(); await page.waitForSelector('.last-card');
   await chip('Podcastler').tap();
   assert.deepEqual(await names(), [all[0]]);
   await page.evaluate(() => PikapPlayer.addSongs([['Podcast 12.mp3', '/a/Podcast 12.mp3'], ['Kitap.m4b', '/a/Kitap.m4b'], ['Bolum.mp3', '/sd/Audiobooks/Bolum.mp3']].map(([name, path]) => ({ name, path, size: 5 }))));

@@ -8,6 +8,8 @@ const { files } = require('../mobil/sayfa.cjs');
 
 // Kaynakta T ile yazılan her metin
 const used = new Set();
+// Android'de sayfa kendini yenileyemez (shouldOverrideUrlLoading durdurur); PikapNative.reload kullanılır.
+for (const [name, source] of Object.entries(files)) if (name.endsWith('.js') && !source.includes('onizleme')) assert.ok(!/location\.(reload|href|assign|replace)/.test(fs.readFileSync(path.join(root, source), 'utf8')), `sayfa kendini yenilememeli: ${name}`);
 for (const [name, source] of Object.entries(files)) {
   if (!name.endsWith('.js') || name === 'js/i18n.js') continue;
   const text = fs.readFileSync(path.join(root, source), 'utf8');
@@ -62,14 +64,15 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     assert.equal(await page.evaluate(() => window.nativeLanguage), language, 'bildirim ve widget aynı dili alır');
     await check('bos');
     await page.tap('.mobile-nav button:nth-child(4)'); await page.waitForSelector('.song-picker'); await back(); // Ekle penceresi Android'indir.
-    await page.addSongs();
-    await check('ana-sayfa');
+    await page.addSongs(); await check('eklenenler'); await nav(0);
+    await check('ana-sayfa'); await page.showSongs();
     await page.locator('.track-row .track-name').first().tap();
     await page.waitForFunction(() => document.getElementById('audio').currentTime > .3);
     await check('oynatici');
+    await page.tap('.lyrics-add'); await check('soz-ekle'); await page.tap('.lyrics-card .edit-save-btn'); await check('soz-bos');
+    await page.fill('.lyrics-card textarea', '[00:01.00]La la'); await page.tap('.lyrics-card .edit-save-btn'); await page.waitForSelector('.lyrics-card', { state: 'detached' }); await check('soz-var');
     for (let i = 0; i < 4; i++) { await page.tap('#repeatBtn'); await check('tekrar'); }
     await page.tap('#shuffleBtn'); await check('karistir'); await page.tap('#shuffleBtn');
-    await page.tap('#likeBtn');
     await page.tap('#eqBtn'); await check('ekolayzer'); await page.tap('.eq-switch');
     await page.waitForFunction(() => document.querySelector('.eq-switch').getAttribute('aria-checked') === 'true'); await check('ekolayzer-acik'); await back();
     await page.tap('#sleepBtn'); await check('uyku');
@@ -77,7 +80,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.tap('#sleepBtn'); await check('uyku-surer'); await page.locator('.sleep-options button').nth(4).tap();
     await page.tap('#sleepBtn'); await check('uyku-parca'); await page.locator('.sleep-options button').last().tap();
 
-    await page.tap('#playerClose');
+    await page.tap('#playerClose'); await page.showSongs();
     await page.locator('.add-btn').first().tap(); await check('listeye-ekle'); await back();
     await page.locator('.more-btn').first().tap(); await check('duzenle'); await back();
     await page.locator('.remove-btn').first().tap(); await check('kaldir'); await page.tap('.modal-btn-secondary');
@@ -93,8 +96,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.locator('.group-grid .group-new').tap(); await check('yeni-liste');
     await page.fill('.group-modal-input', 'B'); await page.tap('.modal-btn-primary'); await check('bos-liste');
     await page.tap('#groupDelete'); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
-    await page.locator('.group-grid .group-liked').tap(); await page.locator('.like-btn').first().tap(); await check('begenilen-yok');
-    await page.tap('#accountBtn'); await page.tap('.account-card .modal-btn-secondary'); await check('istatistik'); await back();
+    await nav(0); await page.tap('#accountBtn'); await page.tap('.account-card .modal-btn-secondary'); await check('istatistik'); await back();
     await nav(1); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await page.tap('.kind-podcast'); await check('podcast-yok'); await page.tap('.kind-podcast'); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
     assert.equal(await page.locator('.track-row').count(), 1, 'aramada büyük/küçük ve ı/i farkı yok');
     await nav(0);
@@ -132,13 +134,13 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.tap('#playerClose'); await page.tap('#accountBtn');
     const other = language === 'tr' ? 'en' : 'tr';
     await Promise.all([page.waitForEvent('load'), page.tap(`[data-language="${other}"]`)]);
-    await page.waitForSelector('.track-row');
+    await page.waitForSelector('.last-card');
     assert.equal(await page.evaluate(() => document.documentElement.lang), other);
     assert.equal(await page.evaluate(() => window.nativeLanguage), other);
     assert.equal(await page.locator('.mobile-nav button').first().innerText(), other === 'en' ? 'Home' : 'Ana Sayfa');
     assert.match(await page.locator('#viewTitle').innerText(), other === 'en' ? /^Good/ : /^(İyi|Günaydın)/);
-    assert.equal(await page.locator('.track-row').count(), 3);
-    await page.reload(); await page.waitForSelector('.track-row');
+    await page.showSongs(); assert.equal(await page.locator('.track-row').count(), 3);
+    await page.reload(); await page.waitForSelector('.last-card');
     assert.equal(await page.evaluate(() => PikapText.language), other);
     await page.context().close();
   }));

@@ -1,5 +1,5 @@
 'use strict';
-// Oynatıcı: kayan plak, plak sesi, yumuşak geçiş, şarkı görseli, uyku zamanlayıcısı: node tests/oynatici.cjs
+// Oynatıcı: kayan plak, yumuşak geçiş, şarkı görseli, uyku zamanlayıcısı: node tests/oynatici.cjs
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -15,9 +15,9 @@ const port = 5298;
     browser = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
     const context = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     await context.addInitScript(() => {
-      window.needles = 0;
+      window.extraSounds = 0;
       const start = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function (...args) { window.needles++; return start.apply(this, args); };
+      AudioBufferSourceNode.prototype.start = function (...args) { window.extraSounds++; return start.apply(this, args); };
     });
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
@@ -29,7 +29,8 @@ const port = 5298;
     await page.locator('.nav-add').tap();
     await page.tap('.song-picker > .popover-item');
     await page.tap('.song-picker .edit-save-btn');
-    await page.waitForFunction(() => document.querySelectorAll('.track-row').length >= 3 && !document.getElementById('persistNote').textContent);
+    await page.waitForFunction(() => document.querySelector('.last-card') && !document.getElementById('persistNote').textContent);
+    const showSongs = () => page.evaluate(() => PikapLibrary.openLibrary('added'));
     const touch = await context.newCDPSession(page);
     const finger = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const title = () => page.locator('#trackTitle').textContent();
@@ -49,13 +50,13 @@ const port = 5298;
     await page.waitForTimeout(400);
     assert.equal(await page.locator('.pressing').count(), 0);
 
-    // Plak sesi yalnızca plak başlarken çıkar; ses yavaşça açılır
-    await page.locator('.track-row .track-name').first().tap();
-    await page.waitForFunction(() => window.needles === 1 && document.getElementById('audio').volume === 1);
+    // Ses yavaşça açılır; şarkı dışında ses çıkmaz
+    await showSongs(); await page.locator('.track-row .track-name').first().tap();
+    await page.waitForFunction(() => document.getElementById('audio').volume === 1);
     await page.tap('#playBtn'); await page.waitForFunction(() => document.getElementById('audio').paused);
     await page.tap('#playBtn'); await page.waitForFunction(() => !document.getElementById('audio').paused);
     await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(() => window.needles), 1, 'duraklatıp sürdürmek plağı yeniden başlatmaz');
+    assert.equal(await page.evaluate(() => window.extraSounds), 0, 'plak sesi yok');
 
     // Plak parmakla kayar, yenisi başka renkte gelir
     const first = await title(), firstColor = await color();
@@ -75,7 +76,7 @@ const port = 5298;
     assert.equal(await page.locator('.platter.leaving').count(), 1, 'eski plak kayıp gider');
     assert.notEqual(await title(), first);
     assert.notEqual(await color(), firstColor);
-    await page.waitForFunction(() => !document.querySelector('.leaving') && !document.querySelector('.lifted') && window.needles === 2);
+    await page.waitForFunction(() => !document.querySelector('.leaving') && !document.querySelector('.lifted'));
     await drag(120);
     await page.waitForFunction(() => !document.querySelector('.leaving'));
     assert.equal(await title(), first, 'sağa kaydırmak öncekine döner');
@@ -103,11 +104,19 @@ const port = 5298;
     const before = await page.evaluate(() => window.lastNativeCover);
     assert.match(before, /^data:image\/jpeg;base64,/);
     await page.waitForTimeout(500); await shot('p-1-renkli');
+    // Adın solunda başlayan iki satır, sağında ayarlar; altında önce çubuk, sonra düğmeler
+    const place = selector => page.locator(selector).boundingBox();
+    const [name, artist, tools, bar, play] = await Promise.all(['#trackTitle', '#trackSub', '.player-tools', '#seek', '#playBtn'].map(place));
+    assert.ok(Math.abs(name.x - artist.x) <= 1 && artist.y > name.y && tools.x >= name.x + name.width && tools.y < artist.y + artist.height, 'ad solda, ayarlar sağda');
+    assert.ok(bar.y > artist.y && play.y > bar.y, 'çubuk düğmelerin üstünde');
+    assert.equal(await page.locator('.player-tools button').count(), 2);
+    const editImage = async name => { await showSongs(); await page.locator('.track-row', { hasText: name }).locator('.more-btn').tap(); await page.tap('.edit-image-btn'); };
     const chooser = page.waitForEvent('filechooser');
-    await page.tap('#imageBtn');
+    await editImage(second);
     await (await chooser).setFiles({ name: 'kapak.png', mimeType: 'image/png', buffer: png });
-    await page.waitForSelector('#platter.has-image');
+    await page.waitForSelector('#platter.has-image', { state: 'attached' });
     await page.waitForFunction(old => window.lastNativeCover !== old, before);
+    await page.evaluate(() => PikapLibrary.openPlayer());
     await page.waitForTimeout(500); await shot('p-2-gorselli');
     if (shots) for (const [name, data] of [['p-kapak', before], ['p-kapak-gorselli', await page.evaluate(() => window.lastNativeCover)]]) require('node:fs').writeFileSync(path.join(shots, `${name}.jpg`), Buffer.from(data.split(',')[1], 'base64'));
 
@@ -134,56 +143,30 @@ const port = 5298;
     await page.tap('#playBtn');
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').currentTime < 5);
 
-    // Beğenilenler: ilk sırada, silinemez; alevle eklenir ve çıkarılır
-    await page.tap('#likeBtn');
-    assert.equal(await page.locator('#likeBtn').getAttribute('aria-pressed'), 'true');
-    await page.waitForTimeout(450); await shot('b-1-oynatici');
+    // Eklenenler: ilk sırada, silinemez, bütün parçalar içinde
     await page.tap('#playerClose');
-    assert.equal(await page.locator('.like-btn.liked').count(), 1, 'satırdaki alev de yanar');
-    assert.equal(await page.locator('.group-tile b').first().innerText(), 'Beğenilenler');
+    assert.equal(await page.locator('.group-tile b').first().innerText(), 'Eklenenler');
     assert.equal(await page.locator('.group-tile').first().locator('.group-image-btn').count(), 0);
-    await page.locator('.like-btn:not(.liked)').first().evaluate(node => node.scrollIntoView({ block: 'center' }));
-    await page.locator('.like-btn:not(.liked)').first().tap();
-    assert.equal(await page.locator('.like-btn.liked').count(), 2);
-    assert.equal(await page.evaluate(() => document.body.classList.contains('player-open')), false, 'alev parçayı çalmaz');
-    await page.waitForTimeout(450); await shot('b-2-ana-sayfa');
+    assert.equal(await page.locator('.track-row').count(), 0, 'ana sayfada parça listesi yok');
     await page.locator('.group-tile').first().locator('.group-box').tap();
-    assert.equal(await page.locator('#viewTitle').innerText(), 'Beğenilenler');
-    assert.equal(await page.locator('#groupDelete').isVisible(), false, 'silinemez');
-    assert.equal(await page.locator('.track-row').count(), 2);
-    assert.ok((await page.locator('#viewTitle').boundingBox()).y >= 0, 'sayfa başlığı yerinde durur');
-    await page.waitForTimeout(450); await shot('b-3-begenilenler');
-    await page.locator('.track-row .track-name').first().tap();
-    const queue = new Set();
-    for (let i = 0; i < 3; i++) { queue.add(await title()); await page.evaluate(() => PikapPlayer.next()); }
-    assert.equal(queue.size, 2, 'sıra yalnızca beğenilenlerdir');
-    await page.tap('#playerClose');
-    await page.locator('.mobile-nav button', { hasText: 'Kitaplığın' }).tap();
-    await page.locator('.group-grid .group-tile').first().locator('.group-box').tap();
-    await page.tap('#groupAddTracksBtn');
-    await page.locator('.group-track-list input:not(:checked)').first().tap();
-    await page.tap('.edit-save-btn');
-    assert.equal(await page.locator('.track-row').count(), 3, 'mevcut parçalardan da eklenir');
-    await page.locator('.like-btn').last().tap();
-    await page.locator('.like-btn').last().tap();
-    assert.equal(await page.locator('.track-row').count(), 1, 'çıkarınca listeden düşer');
-    const kept = await page.locator('.track-row .track-name').innerText();
-    await page.locator('.mobile-nav button', { hasText: 'Ana Sayfa' }).tap();
+    assert.equal(await page.locator('#viewTitle').innerText(), 'Eklenenler');
+    for (const hidden of ['#groupDelete', '#groupAddBar']) assert.equal(await page.locator(hidden).isVisible(), false, hidden);
+    assert.equal(await page.locator('.track-row').count(), 3);
+    await page.waitForTimeout(450); await shot('b-3-eklenenler');
     await page.locator('.track-row', { hasText: second }).locator('.track-name').tap();
 
-    // Ses kapatılabilir; ayar ve görsel yeniden açılınca durur
+    // Ses ayarı ve görsel yeniden açılınca durur
     await page.tap('#playerClose');
     await page.tap('#accountBtn'); await page.waitForTimeout(200); await shot('p-5-hesap');
-    await page.tap('.account-sound'); await page.tap('.set-needle');
-    assert.equal(await page.locator('.set-needle').getAttribute('aria-checked'), 'false');
+    await page.tap('.account-sound'); await page.tap('.set-normalize');
+    assert.equal(await page.locator('.set-normalize').getAttribute('aria-checked'), 'false');
     await page.reload();
     await page.waitForSelector('.last-card .disc.has-image');
     await page.waitForTimeout(400); await shot('p-6-ana-sayfa');
     await page.locator('.last-info b').tap();
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').volume === 1);
-    assert.equal(await page.evaluate(() => window.needles), 0, 'kapalıyken plak sesi çıkmaz');
+    assert.equal(await page.evaluate(() => window.extraSounds), 0, 'plak sesi yok');
     assert.equal(await title(), second);
-    assert.deepEqual(await page.locator('.track-row:has(.liked) .track-name').allTextContents(), [kept], 'beğeniler kalıcıdır');
 
     // Yedekleme: OneDrive yoksa başka yol sunar; geri yükleyince beğeni, görsel ve ad geri gelir
     const openBackup = async () => { await page.tap('#accountBtn'); await page.tap('.account-backup'); await page.waitForFunction(() => document.querySelector('.backup-note').textContent); };
@@ -211,10 +194,9 @@ const port = 5298;
     await page.waitForFunction(() => window.lastBackup.cloud === 'drive');
     await note('Yedek hazır. Google Drive');
     await page.tap('.stats-close');
-    const liked = () => page.locator('.track-row:has(.liked) .track-name').allTextContents();
-    await page.locator('.like-btn.liked').evaluate(node => node.scrollIntoView({ block: 'center' }));
-    await page.locator('.like-btn.liked').tap();
-    assert.deepEqual(await liked(), []);
+    await showSongs(); await page.locator('.remove-btn').last().tap(); await page.tap('.modal-btn-primary');
+    assert.equal(await page.locator('.track-row').count(), 2);
+    await page.locator('.mobile-nav button').first().tap();
     await openBackup(); await note('Son yedek'); await note('Google Drive');
     await page.evaluate(() => PikapMobile.backupChosen('bozuk')); await note('Pikap yedeği değil');
     await page.tap('.backup-actions .modal-btn-secondary');
@@ -222,11 +204,11 @@ const port = 5298;
     await page.waitForTimeout(200); await shot('y-3-geri-yukle');
     await Promise.all([page.waitForEvent('load'), page.locator('.modal-btn-primary', { hasText: 'Geri yükle' }).tap()]);
     await page.waitForSelector('.last-card .disc.has-image');
-    assert.deepEqual(await liked(), [kept], 'beğeni yedekten döner');
-    assert.equal(await page.locator('.track-row').count(), 3);
+    await showSongs(); assert.equal(await page.locator('.track-row').count(), 3, 'parça yedekten döner');
+    await page.locator('.mobile-nav button').first().tap();
     await page.locator('.last-info b').tap();
 
-    await page.tap('#imageBtn');
+    await editImage(second);
     await page.locator('.modal-overlay button', { hasText: 'Görseli kaldır' }).tap();
     await page.waitForFunction(() => !document.querySelector('.has-image'));
     assert.deepEqual(errors, []);

@@ -5,25 +5,29 @@
   const EN = {
     // Sayfalar ve oynatıcı
     'Ana Sayfa': 'Home', 'Ana sayfa': 'Home', 'Ana sayfaya dön': 'Back to home', 'Ara': 'Search', 'Kitaplığın': 'Your Library', 'Ekle': 'Add', 'Sayfalar': 'Pages',
-    'Şarkıya görsel ekle': 'Add a picture to the song', 'Uyku zamanlayıcısı': 'Sleep timer', 'Ekolayzer': 'Equalizer', 'Hesap': 'Account', 'Kapat': 'Close',
+    'Uyku zamanlayıcısı': 'Sleep timer', 'Ekolayzer': 'Equalizer', 'Hesap': 'Account', 'Kapat': 'Close',
     'Bir parça seçin': 'Pick a song', 'Çalınmıyor': 'Nothing playing', 'Ekle düğmesiyle şarkı ekleyin': 'Add songs with the Add button',
     'Karıştır': 'Shuffle', 'Karıştır (açık)': 'Shuffle (on)', 'Önceki': 'Previous', 'Sonraki': 'Next', 'Çal': 'Play', 'Çalıyor': 'Playing', 'Duraklat': 'Pause', 'Çal/Duraklat': 'Play/Pause', 'Devam et': 'Resume',
     'Tekrarla (kapalı)': 'Repeat (off)', 'Tekrarla (sürekli döngü)': 'Repeat (loop)', 'Tekrarla ({0} kez)': ['Repeat ({0} time)', 'Repeat ({0} times)'], 'Çalma konumu': 'Playback position',
-    'Parça {0} / {1}': 'Song {0} of {1}', 'Beğen': 'Like', 'Beğenilenlerden çıkar': 'Remove from Liked', 'Beğenilenler': 'Liked',
+    'Parça {0} / {1}': 'Song {0} of {1}', 'Eklenenler': 'Added', '{0} içinde ara...': 'Search in {0}...',
     'Bu dosya çalınamadı. Dosya biçimini veya erişim iznini kontrol edin.': 'This file could not be played. Check its format or the app\'s permission.', 'Ses dosyası yüklenemedi.': 'The audio file could not be loaded.',
     // Ana sayfa
     'Günaydın': 'Good morning', 'İyi günler': 'Good afternoon', 'İyi akşamlar': 'Good evening', 'İyi geceler': 'Good night',
     'Şimdi çalıyor': 'Now playing', 'Son dinlediğin': 'Last played', 'Dinlemeye başla': 'Start listening',
-    'Son çalınanlar': 'Recently played', 'Çalma Listelerin': 'Your Playlists', 'En çok dinlediklerin': 'Your most played', 'Tüm parçalar': 'All songs', '1 dk\'dan az': 'Under 1 min', '{0} dk': '{0} min', '{0} sa {1} dk': '{0} h {1} min',
+    'Son çalınanlar': 'Recently played', 'Çalma Listelerin': 'Your Playlists', 'En çok dinlediklerin': 'Your most played', '1 dk\'dan az': 'Under 1 min', '{0} dk': '{0} min', '{0} sa {1} dk': '{0} h {1} min',
+    // Sözler
+    'Sözler': 'Lyrics', 'Sözleri düzenle': 'Edit lyrics', 'Bu parçanın sözleri henüz yok.': 'No lyrics for this one yet.', 'Söz ekle': 'Add lyrics', 'Sözleri yapıştır': 'Paste the lyrics', 'Dosyadan seç': 'Choose a file',
+    'Sözleri buraya yapıştır ya da bir dosya seç. Zamanlı dosyalarda (.lrc, .srt, .vtt) söylenen satır parlar.': 'Paste the lyrics here or choose a file. With timed files (.lrc, .srt, .vtt) the current line lights up.',
+    'Bu dosyada okunabilir metin yok.': 'This file has no readable text.', 'Önce sözleri yapıştır ya da bir dosya seç.': 'Paste the lyrics or choose a file first.', 'Sözler kaydedilemedi. Telefonda boş yer aç.': 'The lyrics could not be saved. Free up some space on your phone.',
     // Listeler
     'Parça ara': 'Search songs', 'Parça ara...': 'Search songs...', 'İstatistikler': 'Statistics', 'Tümü': 'All', 'Listeyi sil': 'Delete list', '"{0}" listesini silmek istiyor musunuz?': 'Delete the list "{0}"?',
     // Kategoriler
-    'Kategori': 'Category', 'Şarkı': 'Song', 'Şarkılar': 'Songs', 'Müzikler': 'Music', 'Podcast': 'Podcast', 'Podcastler': 'Podcasts', 'Sesli kitap': 'Audiobook', 'Sesli kitaplar': 'Audiobooks', 'Kategorisini değiştir': 'Change category', '{0} parçanın kategorisi': ['Category of {0} item', 'Category of {0} items'],
+    'Kategori': 'Category', 'Şarkı': 'Song', 'Şarkılar': 'Songs', 'Müzikler': 'Music', 'Müzik': 'Instrumental', 'Podcast': 'Podcast', 'Podcastler': 'Podcasts', 'Sesli kitap': 'Audiobook', 'Sesli kitaplar': 'Audiobooks', 'Kategorisini değiştir': 'Change category', '{0} parçanın kategorisi': ['Category of {0} item', 'Category of {0} items'],
     '{0} parça': ['{0} song', '{0} songs'], '{0} sanatçı': ['{0} artist', '{0} artists'], '{0} liste': ['{0} list', '{0} lists'], 'Bilinmeyen sanatçı': 'Unknown artist', 'Kitaplığa dön': 'Back to library',
     'Burada henüz bir şey yok. Parçaya uzun basıp kategorisini değiştirebilirsin.': 'Nothing here yet. Long-press an item to change its category.',
     'Hayır': 'No', 'Evet': 'Yes', 'İptal': 'Cancel', 'Vazgeç': 'Cancel', 'Kaydet': 'Save', 'Listeye ekle': 'Add to list', 'Henüz liste yok.': 'No lists yet.', 'Yeni liste adı': 'New list name', '"{0}" adlı listeyi oluşturup bu parçaya eklemek istiyor musunuz?': 'Create the list "{0}" and add this song to it?',
     'Henüz parça yok.': 'No songs yet.', 'Alttaki Ekle düğmesiyle telefonunuzdaki şarkıları ekleyin.': 'Use the Add button below to add songs from your phone.',
-    'Eşleşen parça bulunamadı.': 'No matching songs.', 'Bu listede henüz parça yok.': 'This list has no songs yet.', 'Henüz beğendiğin parça yok. Bir parçanın alevine dokun, burada görünsün.': 'No liked songs yet. Tap a song\'s flame and it shows up here.',
+    'Eşleşen parça bulunamadı.': 'No matching songs.', 'Bu listede henüz parça yok.': 'This list has no songs yet.',
     'Kaldır': 'Remove', '"{0}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.': 'Remove "{0}"? Its file in the Pikap folder is deleted too.', 'Parça listeden kaldırıldı ama dosyası silinemedi.': 'The song was removed, but its file could not be deleted.',
     '{0} parça seçildi': ['{0} song selected', '{0} songs selected'], '0 parça seçildi': '0 songs selected', 'Seçimi temizle': 'Clear selection', 'Seçilenlerden grup oluştur': 'Create group from selection',
     'Seçilen parçalardan grup oluştur': 'Create a group from the selected songs', 'Yeni grup': 'New group', 'Grup adı': 'Group name', 'Grup oluştur': 'Create group', '{0} parça bu gruba eklenecek.': ['{0} song will be added to this group.', '{0} songs will be added to this group.'], 'Parçaları sonraki ekranda ekleyebilirsin.': 'You can add songs on the next screen.',
@@ -42,14 +46,14 @@
     'Adın': 'Your name', 'parça': 'songs', 'dinledin': 'listened', 'Dil': 'Language', 'Ses ayarları': 'Sound settings', 'Ekolayzer, ses eşitleme, geçiş': 'Equalizer, volume levelling, transitions', 'Ana ekrana widget ekle': 'Add home screen widget', 'Çalan parça ve düğmeler': 'Current song and buttons',
     'Güncellemeleri denetle': 'Check for updates', 'Yüklü sürüm: {0}': 'Installed version: {0}', 'Kontrol ediliyor…': 'Checking…', 'Uygulama güncel: {0}': 'You are up to date: {0}', 'Kontrol edilemedi. İnternet bağlantını kontrol et.': 'Could not check. Check your internet connection.',
     // Ses ayarları ve ekolayzer
-    'Plak sesi': 'Vinyl sound', 'Parça başlarken iğne sesi duyulur.': 'You hear the needle drop when a song starts.', 'Kesintisiz geçiş': 'Crossfade', 'Şarkı biterken sıradaki başlar, arada sessizlik olmaz.': 'The next song starts as this one ends, with no silence between.', 'Ses eşitleme': 'Volume levelling', 'Çok yüksek kaydedilmiş şarkıları kısar, ses şarkıdan şarkıya zıplamaz.': 'Turns down very loud recordings so the volume stays even between songs.',
+    'Kesintisiz geçiş': 'Crossfade', 'Şarkı biterken sıradaki başlar, arada sessizlik olmaz.': 'The next song starts as this one ends, with no silence between.', 'Ses eşitleme': 'Volume levelling', 'Çok yüksek kaydedilmiş şarkıları kısar, ses şarkıdan şarkıya zıplamaz.': 'Turns down very loud recordings so the volume stays even between songs.',
     'Açık': 'On', 'Kapalı': 'Off', 'Deneniyor…': 'Testing…', 'Düz': 'Flat', 'Bas': 'Bass', 'Tiz': 'Treble', 'Vokal': 'Vocal', 'Rock': 'Rock', 'Pop': 'Pop', 'Önce bir şarkı ekle.': 'Add a song first.', 'Bu telefon ekolayzeri desteklemiyor. Müzik eskisi gibi çalar.': 'This phone does not support the equalizer. Music keeps playing as before.',
     // Yedekleme
-    'Yedekleme': 'Backup', 'OneDrive veya Google Drive': 'OneDrive or Google Drive', 'Listelerin, beğenilerin, görsellerin ve istatistiklerin tek dosya olarak seçtiğin buluta kaydedilir.': 'Your lists, likes, pictures and statistics are saved as one file to the cloud you choose.', 'Şarkıları da ekle ({0})': 'Include songs ({0})', '1 MB\'tan az': 'under 1 MB',
+    'Yedekleme': 'Backup', 'OneDrive veya Google Drive': 'OneDrive or Google Drive', 'Listelerin, görsellerin ve istatistiklerin tek dosya olarak seçtiğin buluta kaydedilir.': 'Your lists, pictures and statistics are saved as one file to the cloud you choose.', 'Şarkıları da ekle ({0})': 'Include songs ({0})', '1 MB\'tan az': 'under 1 MB',
     'OneDrive\'a yedekle': 'Back up to OneDrive', 'Google Drive\'a yedekle': 'Back up to Google Drive', 'Yedekten geri yükle': 'Restore from backup', 'Başka yere kaydet': 'Save somewhere else', 'Yedek hazırlanıyor…': 'Preparing backup…', 'Yedek hazırlanıyor… %{0}': 'Preparing backup… {0}%', 'Yedekleme sürüyor…': 'Backup in progress…', 'Son yedek: {0}': 'Last backup: {0}', 'Henüz yedek almadın.': 'No backup yet.',
     'Yedek hazır. {0} ekranında klasörü seçip yüklemeyi onayla.': 'Backup ready. Choose a folder in {0} and confirm the upload.', 'Yedek hazır. Açılan ekranda klasörü seçip yüklemeyi onayla.': 'Backup ready. Choose where to save it on the screen that opens.', '{0} uygulaması bu telefonda bulunamadı. Play Store\'dan kurabilir ya da yedeği başka yere kaydedebilirsin.': '{0} is not installed on this phone. Install it from the Play Store or save the backup somewhere else.',
     'Yedek hazırlanamadı. Telefonda yeterli boş yer olduğundan emin ol.': 'The backup could not be prepared. Make sure your phone has enough free space.', 'Bu dosya bir Pikap yedeği değil ya da bozuk.': 'This file is not a Pikap backup or is damaged.',
-    '{0} tarihli yedekte {1} parça var. Listelerin, beğenilerin ve istatistiklerin yedektekilerle değişir. Telefondaki şarkı dosyaların silinmez.': 'Backup from {0}, songs: {1}. Your lists, likes and statistics are replaced by the ones in the backup. Song files on your phone are not deleted.', '{0} tarihli yedekte {1} parça var, şarkı dosyaları yok. Listelerin, beğenilerin ve istatistiklerin yedektekilerle değişir. Telefondaki şarkı dosyaların silinmez.': 'Backup from {0}, songs: {1}, without the song files. Your lists, likes and statistics are replaced by the ones in the backup. Song files on your phone are not deleted.',
+    '{0} tarihli yedekte {1} parça var. Listelerin ve istatistiklerin yedektekilerle değişir. Telefondaki şarkı dosyaların silinmez.': 'Backup from {0}, songs: {1}. Your lists and statistics are replaced by the ones in the backup. Song files on your phone are not deleted.', '{0} tarihli yedekte {1} parça var, şarkı dosyaları yok. Listelerin ve istatistiklerin yedektekilerle değişir. Telefondaki şarkı dosyaların silinmez.': 'Backup from {0}, songs: {1}, without the song files. Your lists and statistics are replaced by the ones in the backup. Song files on your phone are not deleted.',
     'Geri yükle': 'Restore', 'Geri yükleniyor…': 'Restoring…', 'Geri yükleniyor… {0} şarkı hazır': ['Restoring… {0} song ready', 'Restoring… {0} songs ready'], 'Geri yüklenemedi. Boş yeri ve bağlantını kontrol edip yeniden dene. Listelerin değişmedi.': 'Could not restore. Check your free space and connection, then try again. Your lists have not changed.', 'Geri yüklenemedi. Listelerin değişmedi.': 'Could not restore. Your lists have not changed.',
     // Güncelleme
     'Yeni sürüm var': 'Update available', 'Pikap {0} çıktı. Güncellemek ister misin? Şarkıların ve listelerin kalır.': 'Pikap {0} is out. Update now? Your songs and lists stay.', 'Daha sonra': 'Later', 'Güncelle': 'Update', 'Tarayıcıda indir': 'Download in browser', 'İndiriliyor… %{0}': 'Downloading… {0}%', 'İndiriliyor': 'Downloading', 'Tekrar dene': 'Try again',
@@ -93,7 +97,7 @@
     async setLanguage(value) {
       if (value === language) return;
       await window.PikapStorage.storageSet('language', value);
-      location.reload(); // Kalınan yer saklanır.
+      window.PikapNative.reload(); // Kalınan yer saklanır.
     }
   });
   translatePage();

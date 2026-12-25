@@ -31,7 +31,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 - `js/app.js`: kütüphane, gruplar, seçim, oynatma ve istatistikler.
 - `js/account.js`: ana sayfadaki selamlama ve hesap penceresi (ad yalnızca telefonda saklanır).
 - `js/bubble.js`: seçili öğenin arkasında kayan altın baloncuk. `css/inter.css`: gömülü Inter yazı tipi.
-- `js/sound.js`: plak başlarken duyulan iğne sesi. `js/images.js`: şarkı ve grup görselleri.
+- `js/lyrics.js`: parça sözleri. `js/images.js`: şarkı ve grup görselleri. `js/playback.js`, `js/equalizer.js`: ses ayarları.
 - `js/storage.js`, `js/track-model.js`: kayıt ve parça modeli.
 - `mobil/web/mobile.js`: telefon katmanı; şarkı listesi, seçici, sayfalar ve Android bağlantısı.
 - `mobil/android/`: Android penceresi, arka planda çalma, bildirim ve kulaklık kontrolleri.
@@ -45,7 +45,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 
 ## Yedekleme
 
-Hesap > Yedekleme listeleri, beğenileri, görselleri, istatistikleri ve istenirse şarkıları tek zip dosyasında toplar; yüklemeyi telefondaki OneDrive ya da Google Drive uygulaması yapar. Pikap'ın bu hesaplara erişimi yoktur.
+Hesap > Yedekleme listeleri, sözleri, görselleri, istatistikleri ve istenirse şarkıları tek zip dosyasında toplar; yüklemeyi telefondaki OneDrive ya da Google Drive uygulaması yapar. Pikap'ın bu hesaplara erişimi yoktur.
 
 ## Dil
 

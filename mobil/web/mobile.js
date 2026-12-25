@@ -292,6 +292,7 @@
     }
     function openPlayer() {
       document.activeElement?.blur(); // Arama klavyesini kapatır.
+      if (!playerOpen) document.getElementById('deck').scrollTop = 0;
       playerOpen = true;
       render();
     }
@@ -330,6 +331,7 @@
       if (path) resolve(path); else reject(new Error('Şarkı kopyalanamadı.'));
     },
     measured: (id, level) => window.PikapPlayback.measured(id, level),
+    lyricsRead: (id, text) => window.PikapLyrics.found(id, text),
     startPlaying: () => window.PikapPlayer.resume(),
     backupState: (state, detail) => window.PikapBackup.state(state, detail),
     backupChosen: text => window.PikapBackup.choose(text),
@@ -341,7 +343,7 @@
     updateChecked: current => window.PikapAccount.updateChecked(current),
     command(name, value) {
       const player = window.PikapPlayer;
-      ({ toggle: player.togglePlayback, previous: player.previous, next: player.next, seek: () => player.seek(value) })[name]?.();
+      ({ toggle: player.togglePlayback, previous: player.previous, next: player.next, stop: player.stop, seek: () => player.seek(value) })[name]?.();
     },
     // true dönerse geri tuşu uygulama içinde işlenmiştir.
     back() {

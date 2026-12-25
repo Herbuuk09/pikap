@@ -3,21 +3,7 @@
 (() => {
   'use strict';
   const images = new Map(); // Şarkının fileKey'i → data: adresi
-  let opening = null;
-  function store(mode, action) {
-    opening ||= new Promise((resolve, reject) => {
-      const request = indexedDB.open('pikap-gorseller', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('sarkilar');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    return opening.then(database => new Promise((resolve, reject) => {
-      const transaction = database.transaction('sarkilar', mode);
-      const result = action(transaction.objectStore('sarkilar'));
-      transaction.oncomplete = () => resolve(result);
-      transaction.onerror = transaction.onabort = () => reject(transaction.error);
-    }));
-  }
+  const store = window.PikapStorage.table('pikap-gorseller', 'sarkilar');
 
   async function shrink(file) {
     const SIZE = 320;
@@ -38,21 +24,18 @@
     all: () => Object.fromEntries(images),
     // Yedekten gelen görseller; aynı şarkınınki değişir, ötekiler kalır.
     async add(entries) {
-      const valid = Object.entries(entries).filter(([, image]) => /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(image));
-      if (valid.length) await store('readwrite', songs => valid.forEach(([key, image]) => songs.put(image, key)));
+      await store.add(Object.entries(entries).filter(([, image]) => /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(image)));
     },
     async load() {
-      const [keys, values] = await store('readonly', songs => [songs.getAllKeys(), songs.getAll()]);
-      keys.result.forEach((key, index) => images.set(key, values.result[index]));
+      (await store.all()).forEach(([key, image]) => images.set(key, image));
     },
     async set(key, image) {
-      await store('readwrite', songs => songs.put(image, key));
+      await store.set(key, image);
       images.set(key, image);
-      navigator.storage?.persist?.();
     },
     async remove(key) {
       if (!images.delete(key)) return;
-      await store('readwrite', songs => songs.delete(key));
+      await store.remove(key);
     },
     // Telefonun görsel ekranını açar; seçilen görselin küçük kopyasını onPick'e verir.
     pick(onPick, onError) {

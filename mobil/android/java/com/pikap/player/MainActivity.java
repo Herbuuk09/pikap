@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private static final String ONEDRIVE = "com.microsoft.skydrive", DRIVE = "com.google.android.apps.docs";
     static final int REQUEST_INSTALL = 3;
     private static final String STORAGE = "com.android.externalstorage.documents";
+    private static final String PAGE = "file:///android_asset/index.html";
     static final String PLAY = "play"; // Widget'tan gelen açılış: çalmaya başla
     static MainActivity current;
     final Handler main = new Handler(Looper.getMainLooper());
@@ -154,7 +155,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl(PAGE);
         if (state == null) playIfAsked(getIntent());
     }
 
@@ -523,6 +524,31 @@ public class MainActivity extends Activity {
                 }
                 String code = "PikapMobile.measured(" + id + "," + (Double.isNaN(level) ? "null" : String.valueOf(level)) + ")";
                 main.post(() -> js(code));
+            });
+        }
+
+        /** Şarkı dosyasının içindeki sözler; yoksa null döner. */
+        @JavascriptInterface
+        public void readLyrics(int id, String path) {
+            new Thread(() -> {
+                String text = null;
+                try {
+                    text = Lyrics.read(path);
+                } catch (IOException | RuntimeException error) {
+                    android.util.Log.w("Pikap", "Sözler okunamadı", error);
+                }
+                String code = "PikapMobile.lyricsRead(" + id + "," + (text == null ? "null" : JSONObject.quote(text)) + ")";
+                main.post(() -> js(code));
+            }).start();
+        }
+
+        /** Sayfayı yeniden açar. location.reload() burada işlemez: shouldOverrideUrlLoading onu da durdurur. */
+        @JavascriptInterface
+        public void reload() {
+            main.post(() -> {
+                if (web == null) return;
+                pageReady = false;
+                web.loadUrl(PAGE);
             });
         }
 

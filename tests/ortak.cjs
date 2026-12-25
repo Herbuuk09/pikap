@@ -19,11 +19,13 @@ module.exports = async function run(port, name, test) {
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (['error', 'warning'].includes(message.type()) && !message.text().includes('404')) errors.push(message.text()); });
       page.shot = file => process.env.PIKAP_SHOTS && page.screenshot({ path: path.join(process.env.PIKAP_SHOTS, `${file}.png`) });
+      page.showSongs = () => page.evaluate(() => PikapLibrary.openLibrary('added')); // Eklenenler
       page.addSongs = async () => {
         await page.locator('.nav-add').tap();
         await page.tap('.song-picker > .popover-item');
         await page.tap('.song-picker .edit-save-btn');
-        await page.waitForFunction(() => document.querySelectorAll('.track-row').length >= 3 && !document.getElementById('persistNote').textContent);
+        await page.waitForFunction(() => document.querySelector('.last-card') && !document.getElementById('persistNote').textContent);
+        await page.showSongs();
       };
       await page.goto(`http://localhost:${port}/uygulama.html${query}`);
       return page;

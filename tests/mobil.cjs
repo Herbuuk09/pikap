@@ -43,10 +43,13 @@ const port = 5299;
     await shot('2-secici');
     await page.tap('.song-picker > .popover-item');
     await page.tap('.song-picker .edit-save-btn');
-    await page.waitForSelector('.track-row');
+    await page.waitForFunction(() => document.querySelector('.last-card') && !document.getElementById('persistNote').textContent);
+    const showSongs = () => page.evaluate(() => PikapLibrary.openLibrary('added'));
+    assert.equal(await page.locator('.track-row').count(), 0, 'ana sayfada parça listesi yok');
+    for (const hidden of ['#searchInput', '#libraryNote', '#groupBack', '#groupDelete']) assert.equal(await page.locator(hidden).isVisible(), false, `ana sayfada ${hidden} olmamalı`);
+    await showSongs();
     const count = await page.locator('.track-row').count();
     assert.ok(count >= 3);
-    for (const hidden of ['#searchInput', '#libraryNote', '#groupBack', '#groupDelete']) assert.equal(await page.locator(hidden).isVisible(), false, `ana sayfada ${hidden} olmamalı`);
 
     const row = index => page.locator('.track-row').nth(index);
     // Güncelleme sorusu
@@ -76,6 +79,7 @@ const port = 5299;
     await page.evaluate(() => PikapMobile.back());
     assert.equal(await page.locator('.track-row').count(), count);
     // Selamlama ve hesap
+    await nav('Ana Sayfa');
     const heading = () => page.locator('#viewTitle').innerText();
     assert.match(await heading(), /^(Günaydın|İyi günler|İyi akşamlar|İyi geceler)!$/);
     assert.deepEqual(await page.evaluate(() => [4, 5, 12, 18, 23].map(hour => PikapAccount.greeting(hour))), ['İyi geceler!', 'Günaydın!', 'İyi günler!', 'İyi akşamlar!', 'İyi geceler!']);
@@ -92,7 +96,7 @@ const port = 5299;
     await page.waitForFunction(() => /Uygulama güncel/.test(document.querySelector('.account-update').innerText));
     assert.equal(await page.evaluate(() => PikapMobile.back()), true);
     assert.equal(await page.locator('.account-card').count(), 0);
-    await row(1).locator('.track-name').tap();
+    await showSongs(); await row(1).locator('.track-name').tap();
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').currentTime > 0.2);
     assert.ok(await row(1).evaluate(node => node.classList.contains('playing')));
     assert.equal(await page.evaluate(() => window.lastNativeState[2]), true, 'bildirim çalıyor');
@@ -101,12 +105,13 @@ const port = 5299;
     await page.tap('#playerClose');
     assert.equal(await playerOpen(), false);
     await settle(); await shot('3-ana-sayfa');
-    await row(1).locator('.track-name').tap();
+    await showSongs(); await row(1).locator('.track-name').tap();
     assert.equal(await playerOpen(), true);
     assert.equal(await page.evaluate(() => document.getElementById('audio').paused), false, 'çalan parçaya dokunmak durdurmaz');
     assert.equal(await page.evaluate(() => PikapMobile.back()), true);
 
     // Bildirim ve kulaklık komutları
+    await showSongs();
     await page.evaluate(() => PikapMobile.command('seek', 10));
     await page.waitForFunction(() => document.getElementById('audio').currentTime >= 10 && window.lastNativeState[4] >= 9);
     await page.waitForFunction(() => { const played = Number(document.getElementById('seek').style.getPropertyValue('--played')); return played >= .5 && played < .7; }); // 20 saniyelik parçanın yarısı dolu
@@ -151,6 +156,7 @@ const port = 5299;
     // Tek baloncuk vardır ve seçimle birlikte kayar
     assert.equal(await page.locator('.mobile-nav .bubble').count(), 1);
     assert.equal(await page.locator('.playlist .bubble').count(), 1);
+    await nav('Ana Sayfa'); await settle();
     await page.locator('.mobile-nav button', { hasText: 'Kitaplığın' }).tap();
     assert.deepEqual(await page.evaluate(() => document.querySelector('.mobile-nav .active .bubble').getAnimations().length), 1, 'alttaki baloncuk kayar');
     assert.equal(await page.locator('.track-row').count(), 0, 'kitaplıkta yalnızca gruplar durur');
@@ -190,6 +196,7 @@ const port = 5299;
 
     // Uzun basma seçer, sonraki dokunuşlar seçime ekler, geri tuşu seçimi temizler
     const client = await context.newCDPSession(page);
+    await showSongs();
     await row(0).evaluate(node => node.scrollIntoView({ block: 'center' }));
     const box = await row(0).locator('.track-name').boundingBox();
     const point = { x: box.x + 20, y: box.y + 5 };
@@ -221,11 +228,11 @@ const port = 5299;
     // Gruptan çalınca sıra grupta kalır; sayfa değişince bozulmaz
     await row(0).locator('.track-name').tap();
     assert.equal(await page.locator('#nextBtn').isDisabled(), true, 'tek parçalık grup');
-    await nav('Ana Sayfa');
+    await showSongs();
     assert.equal(await page.locator('.track-row').count(), count);
     assert.equal(await page.locator('#nextBtn').isDisabled(), true);
 
-    // Ana sayfadaki grup kutuları: Tüm parçalar'ın üstünde, boş başlar, görsel eklenir
+    // Ana sayfadaki grup kutuları: boş başlar, görsel eklenir
     const box1 = page.locator('.group-tile', { hasText: 'Yol' }), picture = () => box1.locator('.group-box').evaluate(node => node.style.backgroundImage);
     // En çok dinlenenler: süreye göre sıralı, dokununca çalar
     await page.evaluate(() => {
@@ -235,17 +242,17 @@ const port = 5299;
       window.addEventListener('pagehide', () => localStorage.setItem('pikap:tracks-v2', JSON.stringify(saved)));
     });
     await page.reload();
-    await page.waitForFunction(total => document.querySelectorAll('.track-row').length === total, count);
+    await page.waitForSelector('.last-card');
     const most = page.locator('.most-played button');
     assert.deepEqual(await most.locator('span').allInnerTexts(), ['5 dk', "1 dk'dan az"], 'çok az dinlenen girmez');
-    assert.equal(await most.first().locator('b').innerText(), await row(1).locator('.track-name').innerText());
+    assert.equal(await most.first().locator('b').innerText(), 'Deneme sesi 2');
     await most.first().scrollIntoViewIfNeeded(); await settle(); await shot('5-en-cok');
     await most.first().tap();
     assert.equal(await playerOpen(), true);
-    await isPlayingRow(1);
+    assert.equal(await page.locator('#trackTitle').textContent(), 'Deneme sesi 2');
     await page.tap('#playerClose');
     const headings = await page.locator('.home-top h2').allInnerTexts();
-    assert.deepEqual(headings.slice(-3), ['Çalma Listelerin', 'En çok dinlediklerin', 'Tüm parçalar']);
+    assert.deepEqual(headings.slice(-2), ['Çalma Listelerin', 'En çok dinlediklerin']);
     assert.equal(await picture(), '');
     const png = Buffer.from(await page.evaluate(() => {
       const canvas = document.createElement('canvas'), paint = canvas.getContext('2d');
@@ -258,7 +265,7 @@ const port = 5299;
     await pick(box1.locator('.group-image-btn'), { name: 'bozuk.png', mimeType: 'image/png', buffer: Buffer.from('x') });
     await page.waitForFunction(() => /Görsel eklenemedi/.test(document.querySelector('.toast')?.textContent));
     await pick(box1.locator('.group-image-btn'), { name: 'kapak.png', mimeType: 'image/png', buffer: png });
-    await page.waitForFunction(() => document.querySelector('.group-box:not(.group-liked)').style.backgroundImage.startsWith('url("data:image/jpeg'));
+    await page.waitForFunction(() => document.querySelector('.group-box:not(.group-added)').style.backgroundImage.startsWith('url("data:image/jpeg'));
     assert.equal(await page.evaluate(() => document.body.dataset.view), 'home', 'görsel düğmesi grubu açmaz');
     await box1.scrollIntoViewIfNeeded(); await settle(); await shot('5-gruplar');
     await box1.locator('.group-box').tap({ position: { x: 20, y: 20 } });
@@ -296,8 +303,8 @@ const port = 5299;
     await pick(temporary.locator('.group-image-btn'), { name: 'kapak.png', mimeType: 'image/png', buffer: png });
     await page.waitForFunction(() => Object.keys(localStorage).filter(key => key.includes('group-image')).length === 2);
     await nav('Kitaplığın');
-    assert.deepEqual(await page.locator('.group-grid b').allInnerTexts(), ['Beğenilenler', 'Yol', 'Geçici', 'Yeni grup']);
-    assert.deepEqual(await page.locator('.group-grid small').allInnerTexts(), ['0 parça', '1 parça', '0 parça', '']);
+    assert.deepEqual(await page.locator('.group-grid b').allInnerTexts(), ['Eklenenler', 'Yol', 'Geçici', 'Yeni grup']);
+    assert.deepEqual(await page.locator('.group-grid small').allInnerTexts(), ['3 parça', '1 parça', '0 parça', '']);
     await settle(); await shot('5-kitaplik-gruplar');
     await page.locator('.group-grid .group-tile', { hasText: 'Geçici' }).locator('.group-box').tap({ position: { x: 20, y: 60 } });
     await page.evaluate(() => PikapMobile.back());
@@ -324,7 +331,7 @@ const port = 5299;
     assert.equal(await page.locator('#nextBtn').isEnabled(), true);
     await page.tap('#nextBtn');
     await page.tap('#playerClose');
-    await isPlayingRow(2);
+    await showSongs(); await isPlayingRow(2);
 
     // Düzenleme alt menüsü ve geri tuşu
     await row(0).locator('.more-btn').tap();
@@ -334,16 +341,17 @@ const port = 5299;
     assert.equal(await page.evaluate(() => PikapMobile.back()), true);
     assert.equal(await page.locator('.popover').count(), 0);
 
-    await nav('Kitaplığın');
+    await nav('Ana Sayfa');
     await page.tap('#accountBtn'); await page.tap('.account-card .modal-btn-secondary'); await settle(); await shot('6-istatistik');
     await page.evaluate(() => PikapMobile.back());
     assert.equal(await page.locator('.modal-overlay').count(), 0);
 
     // Kaldırma onay ister; yeniden açılınca liste ve grup korunur
-    await nav('Ana Sayfa');
+    await showSongs();
     await row(2).locator('.remove-btn').tap();
     await page.tap('.modal-btn-primary');
     await page.waitForFunction(total => document.querySelectorAll('.track-row').length === total, count - 1);
+    await nav('Ana Sayfa');
     assert.equal(await page.evaluate(() => PikapMobile.back()), false, 'ana sayfada geri tuşu uygulamayı küçültür');
     await page.locator('.last-play').scrollIntoViewIfNeeded();
     if (await page.evaluate(() => document.getElementById('audio').paused)) await page.locator('.last-play').tap();
@@ -352,7 +360,7 @@ const port = 5299;
     await page.evaluate(() => PikapMobile.command('seek', 8));
     await page.waitForTimeout(400);
     await page.reload();
-    await page.waitForFunction(total => document.querySelectorAll('.track-row').length === total, count - 1);
+    await page.waitForSelector('.last-card');
     await page.waitForFunction(() => document.getElementById('audio').currentTime >= 8);
     const ring = await page.locator('.last-ring-fill').evaluate(node => parseFloat(node.style.strokeDasharray));
     assert.ok(ring >= 40 && ring < 60, `halka kalınan yeri gösterir: ${ring}`); // 20 saniyenin 8'i
@@ -374,6 +382,7 @@ const port = 5299;
     for (const [width, height, name] of [[390, 844, '7-oynatici'], [320, 568, '8-kucuk'], [800, 360, '9-yatay']]) {
       await page.setViewportSize({ width, height }); await settle(); await shot(name);
       assert.ok(await onScreen('#playBtn'), `${name} sığmalı`);
+      assert.ok(await page.locator('#playBtn').evaluate(node => node.offsetWidth === node.offsetHeight), `${name} oynat düğmesi yuvarlak`);
       await page.mouse.move(width / 2, height / 3); await page.mouse.wheel(200, 0); await page.waitForTimeout(200);
       assert.equal(await page.locator('#deck').evaluate(deck => deck.scrollLeft), 0, `${name} oynatıcı yana kaymaz`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} taşma`);
