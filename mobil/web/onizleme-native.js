@@ -26,8 +26,8 @@ window.PikapNative = {
     }, 120);
   },
   openUpdate() { window.updateOpened = true; },
-  backup(data, songs) {
-    window.lastBackup = { data, songs: JSON.parse(songs) };
+  backup(cloud, data, songs) {
+    window.lastBackup = { cloud, data, songs: JSON.parse(songs) };
     window.PikapMobile.backupState('progress', '60');
     setTimeout(() => window.PikapMobile.backupState(window.withoutOneDrive ? 'missing' : 'sent', ''), 300);
   },

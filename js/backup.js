@@ -1,9 +1,11 @@
-// Yedekleme penceresi. Yedek dosyasını Android tarafı hazırlar, yüklemeyi telefondaki OneDrive uygulaması yapar;
-// Pikap internete çıkmaz ve Microsoft hesabını görmez.
+// Yedekleme penceresi. Yedek dosyasını Android tarafı hazırlar, yüklemeyi telefondaki OneDrive ya da Google Drive uygulaması yapar;
+// Pikap internete çıkmaz ve bu hesapları görmez.
 (() => {
   'use strict';
   const { storageGet, storageSet, snapshot, replaceAll } = window.PikapStorage;
   const CATALOG = 'mobile-library', LAST = 'last-backup';
+  const CLOUDS = { onedrive: 'OneDrive', drive: 'Google Drive' };
+  let cloud = 'onedrive'; // Son basılan düğme
   let busy = false, sheet = null, chosen = null;
 
   const day = time => new Date(time).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -32,10 +34,10 @@
     sheet.className = 'modal-overlay';
     sheet.innerHTML = `<div class="modal-card update-card backup-card" role="dialog" aria-label="Yedekleme">
       <div class="stats-head"><h2>Yedekleme</h2><button class="stats-close" aria-label="Kapat">✕</button></div>
-      <p class="group-modal-info">Listelerin, beğenilerin, görsellerin ve istatistiklerin tek dosya olarak OneDrive'ına kaydedilir.</p>
+      <p class="group-modal-info">Listelerin, beğenilerin, görsellerin ve istatistiklerin tek dosya olarak seçtiğin buluta kaydedilir.</p>
       <label class="popover-item backup-songs"><input type="checkbox" checked><span></span></label>
       <p class="modal-message backup-note" role="status"></p><div class="last-bar" hidden><i></i></div>
-      <div class="backup-actions"><button class="modal-btn modal-btn-primary">OneDrive'a yedekle</button><button class="modal-btn modal-btn-secondary">Yedekten geri yükle</button></div>
+      <div class="backup-actions"><button class="modal-btn modal-btn-primary" data-cloud="onedrive">OneDrive'a yedekle</button><button class="modal-btn modal-btn-primary" data-cloud="drive">Google Drive'a yedekle</button><button class="modal-btn modal-btn-secondary">Yedekten geri yükle</button></div>
       <button class="update-browser" hidden>Başka yere kaydet</button>
     </div>`;
     const overlay = sheet, withSongs = overlay.querySelector('input');
@@ -43,25 +45,26 @@
     overlay.querySelector('.stats-close').onclick = () => overlay.remove();
     const catalog = await storageGet(CATALOG) || [];
     overlay.querySelector('.backup-songs span').textContent = `Şarkıları da ekle (${megabytes(catalog.reduce((sum, song) => sum + Math.max(0, song.size), 0))})`;
-    overlay.querySelector('.modal-btn-primary').onclick = () => {
+    overlay.querySelectorAll('[data-cloud]').forEach(button => { button.onclick = () => {
+      cloud = button.dataset.cloud;
       busy = true;
       part('.update-browser').hidden = true;
       say('Yedek hazırlanıyor…', 0);
-      window.PikapNative.backup(collect(withSongs.checked), JSON.stringify(withSongs.checked ? catalog.map(song => song.path) : []));
-    };
+      window.PikapNative.backup(cloud, collect(withSongs.checked), JSON.stringify(withSongs.checked ? catalog.map(song => song.path) : []));
+    }; });
     overlay.querySelector('.modal-btn-secondary').onclick = () => window.PikapNative.chooseBackup();
-    overlay.querySelector('.update-browser').onclick = () => window.PikapNative.shareBackup();
+    overlay.querySelector('.update-browser').onclick = () => { cloud = ''; window.PikapNative.shareBackup(); };
     document.body.append(overlay);
     const last = await storageGet(LAST);
-    say(busy ? 'Yedekleme sürüyor…' : last ? `Son yedek: ${day(last)}` : 'Henüz yedek almadın.');
+    say(busy ? 'Yedekleme sürüyor…' : last ? `Son yedek: ${day(last.time || last)}${CLOUDS[last.cloud] ? `, ${CLOUDS[last.cloud]}` : ''}` : 'Henüz yedek almadın.');
   }
 
-  // Android'den: progress (yüzde), sent, missing (OneDrive yok), failed (neden)
+  // Android'den: progress (yüzde), sent, missing (seçilen uygulama yok), failed (neden)
   function state(name, detail) {
     if (name === 'progress') { say(`Yedek hazırlanıyor… %${detail}`, Number(detail)); return; }
     busy = false;
-    if (name === 'sent') storageSet(LAST, Date.now());
-    say({ sent: 'Yedek hazır. OneDrive\'da klasörü seçip yüklemeyi onayla.', missing: 'OneDrive uygulaması bu telefonda bulunamadı. Play Store\'dan kurabilir ya da yedeği başka yere kaydedebilirsin.', failed: detail }[name]);
+    if (name === 'sent') storageSet(LAST, { time: Date.now(), cloud });
+    say({ sent: `Yedek hazır. ${CLOUDS[cloud] ? `${CLOUDS[cloud]} ekranında` : 'Açılan ekranda'} klasörü seçip yüklemeyi onayla.`, missing: CLOUDS[cloud] + ' uygulaması bu telefonda bulunamadı. Play Store\'dan kurabilir ya da yedeği başka yere kaydedebilirsin.', failed: detail }[name]);
     const other = part('.update-browser');
     if (other) other.hidden = name !== 'missing';
   }

@@ -45,4 +45,4 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 
 ## Yedekleme
 
-Hesap > Yedekleme listeleri, beğenileri, görselleri, istatistikleri ve istenirse şarkıları tek zip dosyasında toplar; yüklemeyi telefondaki OneDrive uygulaması yapar. Pikap'ın Microsoft hesabına erişimi yoktur.
+Hesap > Yedekleme listeleri, beğenileri, görselleri, istatistikleri ve istenirse şarkıları tek zip dosyasında toplar; yüklemeyi telefondaki OneDrive ya da Google Drive uygulaması yapar. Pikap'ın bu hesaplara erişimi yoktur.

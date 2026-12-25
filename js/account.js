@@ -32,7 +32,7 @@
       <div class="account-stats"><div><b>${trackCount}</b><span>parça</span></div><div><b>${duration(seconds)}</b><span>dinledin</span></div></div>
       <div class="modal-actions"><button type="button" class="modal-btn modal-btn-secondary">İstatistikler</button><button class="modal-btn modal-btn-primary">Kaydet</button></div>
       <button type="button" class="account-sound">Plak sesi<span></span></button>
-      <button type="button" class="account-backup">Yedekleme<span>OneDrive'a yedekle veya geri yükle</span></button>
+      <button type="button" class="account-backup">Yedekleme<span>OneDrive veya Google Drive</span></button>
       <button type="button" class="account-update">Güncellemeleri denetle<span></span></button>
     </form>`;
     const close = () => overlay.remove();

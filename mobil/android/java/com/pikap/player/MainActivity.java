@@ -56,7 +56,7 @@ import org.json.JSONObject;
 /** Arayüzü WebView içinde açar ve telefona özgü işleri sağlar. */
 public class MainActivity extends Activity {
     private static final int REQUEST_AUDIO = 1, REQUEST_SONGS = 2, REQUEST_IMAGE = 4, REQUEST_BACKUP = 5;
-    private static final String ONEDRIVE = "com.microsoft.skydrive";
+    private static final String ONEDRIVE = "com.microsoft.skydrive", DRIVE = "com.google.android.apps.docs";
     static final int REQUEST_INSTALL = 3;
     private static final String STORAGE = "com.android.externalstorage.documents";
     static MainActivity current;
@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
     private WebView web;
     boolean pageReady;
     private ValueCallback<Uri[]> imageCallback; // Sayfanın beklediği görsel seçimi
+    private String backupApp; // Yedeğin gideceği uygulamanın paketi
     private File backupFile; // Hazırlanan yedek
     private Uri backupSource; // Geri yüklenecek yedek
     private boolean visible, sendWhenVisible;
@@ -78,6 +79,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         current = this;
+        copier.execute(this::cleanBackups);
         folder.mkdirs(); // Android 10 ve öncesinde izin gerekir; orada ilk şarkı eklenirken oluşur.
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
@@ -150,7 +152,7 @@ public class MainActivity extends Activity {
         super.onStart();
         updater.check(false);
         visible = true;
-        if (sendWhenVisible) sendBackup(true);
+        if (sendWhenVisible) sendBackup(backupApp);
     }
 
     @Override
@@ -253,12 +255,17 @@ public class MainActivity extends Activity {
         main.post(() -> js("PikapMobile.backupState('" + state + "'," + JSONObject.quote(detail) + ")"));
     }
 
-    private void writeBackup(String data, List<File> songs) {
+    /** Bir günden eski yedek kopyalarını siler. Yenileri kalır: OneDrive ya da Drive hâlâ yüklüyor olabilir. */
+    private void cleanBackups() {
+        File[] files = BackupProvider.folder(this).listFiles();
+        if (files == null) return;
+        for (File file : files) if (System.currentTimeMillis() - file.lastModified() > 24 * 60 * 60 * 1000L) file.delete();
+    }
+
+    private void writeBackup(String app, String data, List<File> songs) {
         File cache = BackupProvider.folder(this);
-        File[] old = cache.listFiles();
-        if (old != null) for (File file : old) file.delete();
         cache.mkdirs();
-        File target = new File(cache, "Pikap-yedek-" + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date()) + ".zip");
+        File target = new File(cache, "Pikap-yedek-" + new SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.ROOT).format(new Date()) + ".zip");
         try {
             Backup.write(target, data, songs, percent -> backupState("progress", String.valueOf(percent)));
         } catch (IOException | RuntimeException error) {
@@ -268,13 +275,14 @@ public class MainActivity extends Activity {
         }
         main.post(() -> {
             backupFile = target;
-            if (visible) sendBackup(true);
+            backupApp = app;
+            if (visible) sendBackup(app);
             else sendWhenVisible = true; // Android arka plandan ekran açtırmaz.
         });
     }
 
-    /** Yedeği OneDrive'ın yükleme ekranına ya da kullanıcının seçeceği uygulamaya verir. */
-    private void sendBackup(boolean oneDrive) {
+    /** Yedeği verilen uygulamanın yükleme ekranına, null ise kullanıcının seçeceği uygulamaya verir. */
+    private void sendBackup(String app) {
         sendWhenVisible = false;
         if (backupFile == null) return;
         Uri uri = BackupProvider.uri(this, backupFile);
@@ -282,14 +290,14 @@ public class MainActivity extends Activity {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(ClipData.newRawUri(null, uri));
         try {
-            startActivity(oneDrive ? send.setPackage(ONEDRIVE) : Intent.createChooser(send, null));
+            startActivity(app != null ? send.setPackage(app) : Intent.createChooser(send, null));
             backupState("sent", "");
         } catch (ActivityNotFoundException error) {
             backupState("missing", "");
         }
     }
 
-    /** Yedeği seçtirir: OneDrive, telefon ya da dosya veren başka bir uygulama. */
+    /** Yedeği seçtirir: OneDrive, Google Drive, telefon ya da dosya veren başka bir uygulama. */
     private void openBackup() {
         try {
             startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_BACKUP);
@@ -417,21 +425,21 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** paths: yedeğe girecek şarkıların yolları; yalnızca Pikap klasöründekiler alınır. */
+        /** cloud: "onedrive" ya da "drive". paths: yedeğe girecek şarkıların yolları; yalnızca Pikap klasöründekiler alınır. */
         @JavascriptInterface
-        public void backup(String data, String paths) throws JSONException {
+        public void backup(String cloud, String data, String paths) throws JSONException {
             JSONArray input = new JSONArray(paths);
             List<File> songs = new ArrayList<>();
             for (int i = 0; i < input.length(); i++) {
                 File song = new File(input.getString(i));
                 if (folder.equals(song.getParentFile()) && song.isFile() && song.canRead()) songs.add(song);
             }
-            copier.execute(() -> writeBackup(data, songs));
+            copier.execute(() -> writeBackup("drive".equals(cloud) ? DRIVE : ONEDRIVE, data, songs));
         }
 
         @JavascriptInterface
         public void shareBackup() {
-            main.post(() -> sendBackup(false));
+            main.post(() -> sendBackup(null));
         }
 
         @JavascriptInterface

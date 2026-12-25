@@ -32,7 +32,7 @@
         <!-- github -->
         <receiver android:name=".Installer" android:exported="false" />
         <!-- /github -->
-        <!-- Yedeği OneDrive'a verir; dışarıdan yalnızca izin verilen dosya okunur. -->
+        <!-- Yedeği OneDrive veya Google Drive'a verir; dışarıdan yalnızca izin verilen dosya okunur. -->
         <provider android:name=".BackupProvider" android:authorities="com.pikap.player.yedek" android:exported="false" android:grantUriPermissions="true" />
         <service
             android:name=".PlayerService"

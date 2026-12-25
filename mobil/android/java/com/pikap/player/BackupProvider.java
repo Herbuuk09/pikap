@@ -12,7 +12,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Hazırlanan yedeği, yalnızca kullanıcının seçtiği uygulamaya (OneDrive) okutur. */
+/** Hazırlanan yedeği, yalnızca kullanıcının seçtiği uygulamaya (OneDrive, Google Drive) okutur. */
 public class BackupProvider extends ContentProvider {
     static File folder(Context context) {
         return new File(context.getCacheDir(), "yedek");
