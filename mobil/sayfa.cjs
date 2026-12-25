@@ -11,6 +11,8 @@ module.exports = {
     'css/mobile.css': 'mobil/web/mobile.css',
     'js/storage.js': 'js/storage.js',
     'js/bubble.js': 'js/bubble.js',
+    'js/sound.js': 'js/sound.js',
+    'js/images.js': 'js/images.js',
     'js/account.js': 'js/account.js',
     'js/mobile.js': 'mobil/web/mobile.js',
     'js/track-model.js': 'js/track-model.js',

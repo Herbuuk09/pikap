@@ -1,5 +1,5 @@
 // Telefon katmanı. js/app.js'ten önce yüklenir ve ona PikapLibrary arayüzünü sağlar.
-// window.PikapNative: Android'de MainActivity.Bridge, önizlemede mobil/web/onizleme-native.js, iPhone'da ios/web-native.js.
+// window.PikapNative: Android'de MainActivity.Bridge, önizlemede mobil/web/onizleme-native.js.
 (() => {
   'use strict';
   const native = window.PikapNative;
@@ -20,10 +20,52 @@
     return node;
   }
 
+  // Bildirimin kapağı: koyu zeminde şarkının plağı. Android 13 ve sonrası bildirimin renklerini de bundan alır.
+  async function drawCover({ color, image }) {
+    const SIZE = 512, MID = SIZE / 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    const paint = canvas.getContext('2d');
+    const circle = (radius, x = MID, y = MID) => { paint.beginPath(); paint.arc(x, y, radius, 0, Math.PI * 2); };
+    const back = paint.createLinearGradient(0, 0, SIZE, SIZE);
+    back.addColorStop(0, '#4a3517'); back.addColorStop(.45, '#241b12'); back.addColorStop(1, '#3a2015');
+    paint.fillStyle = back;
+    paint.fillRect(0, 0, SIZE, SIZE);
+    paint.shadowColor = 'rgba(0,0,0,.6)'; paint.shadowBlur = 36; paint.shadowOffsetY = 12;
+    paint.fillStyle = '#0f0d0a'; circle(218); paint.fill();
+    paint.shadowColor = 'transparent';
+    paint.strokeStyle = '#2a231b'; paint.lineWidth = 2;
+    for (let radius = 100; radius < 214; radius += 8) { circle(radius); paint.stroke(); }
+    const label = image ? 132 : 88;
+    paint.save();
+    circle(label); paint.clip();
+    paint.fillStyle = color; paint.fillRect(0, 0, SIZE, SIZE);
+    if (image) {
+      const picture = new Image();
+      picture.src = image;
+      await picture.decode();
+      paint.drawImage(picture, MID - label, MID - label, label * 2, label * 2);
+    }
+    paint.restore();
+    paint.fillStyle = '#0a0805'; circle(9); paint.fill();
+    return canvas.toDataURL('image/jpeg', .9);
+  }
+  let shownCover = '';
+  async function publishCover(cover) {
+    const key = cover ? cover.color + cover.image : '';
+    if (key === shownCover) return;
+    shownCover = key;
+    try {
+      const picture = cover ? await drawCover(cover) : '';
+      if (key === shownCover) native.cover(picture); // Çizilirken parça değişmiş olabilir.
+    } catch (error) { console.warn('Bildirim kapağı çizilemedi', error); }
+  }
+
   // Bildirimi yalnızca bir şey değiştiğinde günceller; geçen süreyi Android kendisi sayar.
   let last = { key: '', time: 0, at: 0 };
   function publish(state) {
     ui?.update(state);
+    publishCover(state.cover);
     if (!state.track) {
       if (last.key) native.state('', '', false, false, 0, 0);
       last.key = '';
@@ -38,7 +80,6 @@
   }
 
   window.PikapLibrary = Object.freeze({
-    inFolder: native.inFolder !== false, // iPhone'da klasör yoktur; şarkılar uygulamanın içinde durur.
     publish,
     openPlayer: () => ui.openPlayer(),
     openLibrary: () => ui.go('library'),
@@ -140,15 +181,16 @@
   // ---------- Sayfalar ve alt çubuk ----------
   // Çalma şeridi: sola kaydırınca sonraki, sağa kaydırınca önceki parça.
   let swipeEnabled = false;
-  function enableSwipe(bar, info, play) {
+  // Oynatıcıda aynı hareket plağı sürükler (disc); plağın değişimini js/app.js canlandırır.
+  function enableSwipe(bar, info, { play, disc = false }) {
     const THRESHOLD = 56;
     let drag = null, moved = false;
     const slide = (from, to, options) => info.animate(
-      [from, to].map(([x, opacity]) => ({ transform: `translateX(${x}px)`, opacity })), { duration: 150, easing: 'ease-out', ...options });
+      [from, to].map(([x, opacity]) => ({ translate: `${x}px`, opacity })), { duration: 150, easing: 'ease-out', ...options });
     bar.addEventListener('pointerdown', event => {
       moved = false;
-      if (!event.isPrimary || event.button !== 0 || play.contains(event.target)) return;
-      drag = { id: event.pointerId, x: event.clientX, offset: 0 };
+      if (!event.isPrimary || event.button !== 0 || play?.contains(event.target)) return;
+      drag = { id: event.pointerId, x: event.clientX, offset: 0, scale: disc ? parseFloat(getComputedStyle(bar).zoom) || 1 : 1 };
     });
     bar.addEventListener('pointermove', event => {
       if (drag?.id !== event.pointerId) return;
@@ -159,25 +201,28 @@
         bar.setPointerCapture(event.pointerId);
       }
       // Geçilecek parça yoksa şerit hafifçe esner ve geri döner.
-      drag.offset = swipeEnabled ? distance : distance * .2;
-      info.style.transform = `translateX(${drag.offset}px)`;
-      info.style.opacity = 1 - Math.min(Math.abs(drag.offset) / 260, .7);
+      drag.offset = (swipeEnabled ? distance : distance * .2) / drag.scale;
+      info.style.translate = `${drag.offset}px`;
+      if (!disc) info.style.opacity = 1 - Math.min(Math.abs(drag.offset) / 260, .7);
     });
     async function end(event) {
       if (drag?.id !== event.pointerId) return;
       const { offset } = drag, opacity = info.style.opacity || 1;
       drag = null;
-      info.style.transform = info.style.opacity = '';
+      const change = moved && event.type === 'pointerup' && swipeEnabled && Math.abs(offset) >= THRESHOLD;
+      const go = () => { if (offset < 0) window.PikapPlayer.next(); else window.PikapPlayer.previous(); };
+      if (change && disc) { go(); return; }
+      info.style.translate = info.style.opacity = '';
       if (!moved) return;
-      if (event.type !== 'pointerup' || !swipeEnabled || Math.abs(offset) < THRESHOLD) { slide([offset, opacity], [0, 1]); return; }
+      if (!change) { slide([offset, opacity], [0, 1]); return; }
       const side = Math.sign(offset);
       await slide([offset, opacity], [side * 160, 0]).finished;
-      if (side < 0) window.PikapPlayer.next(); else window.PikapPlayer.previous();
+      go();
       slide([side * -90, 0], [0, 1]);
     }
     bar.addEventListener('pointerup', end);
     bar.addEventListener('pointercancel', end);
-    bar.addEventListener('click', event => { if (moved && !play.contains(event.target)) { event.stopPropagation(); moved = false; } }, true);
+    bar.addEventListener('click', event => { if (moved && !play?.contains(event.target)) { event.stopPropagation(); moved = false; } }, true);
   }
 
   function createUI() {
@@ -240,7 +285,11 @@
     }
     info.onclick = openPlayer;
     play.onclick = () => window.PikapPlayer.togglePlayback();
-    enableSwipe(bar, info, play);
+    enableSwipe(bar, info, { play });
+    enableSwipe(document.querySelector('.platter-wrap'), document.getElementById('platter'), { disc: true });
+    // Basılı tutulan düğmede baloncuğun silik hali belirir.
+    dock.addEventListener('pointerdown', event => event.target.closest('button')?.classList.add('pressing'));
+    ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => dock.querySelectorAll('.pressing').forEach(button => button.classList.remove('pressing'))));
     document.getElementById('playerClose').onclick = () => go('home');
     go('home');
     return {

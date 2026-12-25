@@ -26,6 +26,7 @@ window.PikapNative = {
     }, 120);
   },
   openUpdate() { window.updateOpened = true; },
+  cover: picture => { window.lastNativeCover = picture; },
   state: (...state) => { window.lastNativeState = state; }
 };
 // Android'in dosya ekranının yerine geçer; telefonda bu pencere görünmez.

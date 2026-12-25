@@ -255,7 +255,7 @@ const port = 5299;
     }), 'base64');
     const pick = async (target, file) => { const chooser = page.waitForEvent('filechooser'); await target.tap(); await (await chooser).setFiles(file); };
     await pick(box1.locator('.group-image-btn'), { name: 'bozuk.png', mimeType: 'image/png', buffer: Buffer.from('x') });
-    await page.waitForFunction(() => /Görsel eklenemedi/.test(document.getElementById('persistNote').textContent));
+    await page.waitForFunction(() => /Görsel eklenemedi/.test(document.querySelector('.toast')?.textContent));
     await pick(box1.locator('.group-image-btn'), { name: 'kapak.png', mimeType: 'image/png', buffer: png });
     await page.waitForFunction(() => document.querySelector('.group-box').style.backgroundImage.startsWith('url("data:image/jpeg'));
     assert.equal(await page.evaluate(() => document.body.dataset.view), 'home', 'görsel düğmesi grubu açmaz');

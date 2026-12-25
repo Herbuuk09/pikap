@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="css/mobile.css">
 <script src="js/storage.js" defer></script>
 <script src="js/bubble.js" defer></script>
+<script src="js/sound.js" defer></script>
+<script src="js/images.js" defer></script>
 <script src="js/account.js" defer></script>
 <script src="js/mobile.js" defer></script>
 <script src="js/track-model.js" defer></script>
@@ -23,6 +25,10 @@
       <button class="player-close" id="playerClose" aria-label="Ana sayfaya dön" title="Ana sayfa">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
       </button>
+      <div class="player-tools">
+        <button id="imageBtn" aria-label="Şarkıya görsel ekle"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5v14H5V5h14m0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4.9 8.9-3 3.9L9 13.1 6 17h12z"/></svg></button>
+        <button id="sleepBtn" aria-label="Uyku zamanlayıcısı"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.2"/><path d="M12 9v4.2l2.6 1.6M3 6.6 6.2 3.8M21 6.6l-3.2-2.8M6.8 18.6 5.2 20.6M17.2 18.6l1.6 2"/></svg><span></span></button>
+      </div>
       <div class="platter-wrap">
         <!-- Pikap gövdesi: plağın çevresinde ince bir kenar bırakır, sağ üste uzanır, kol ucundaki yuvaya bağlanır. Koordinatlar plakla aynı (220x220). -->
         <svg class="plinth" viewBox="0 0 220 220" aria-hidden="true">
@@ -39,13 +45,9 @@
           <div class="label" id="label">
             <svg viewBox="0 0 84 84">
               <defs>
-                <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#dba63c"/>
-                  <stop offset="100%" stop-color="#a87f27"/>
-                </linearGradient>
                 <path id="labelArc" d="M 8,45 A 34,34 0 0 1 76,45" fill="none"/>
               </defs>
-              <circle cx="42" cy="42" r="41" fill="url(#brassGrad)"/>
+              <circle cx="42" cy="42" r="41" class="label-face"/>
               <text class="label-text" font-size="8">
                 <textPath id="labelTextPath" href="#labelArc" startOffset="50%" text-anchor="middle">Bir parça seçin</textPath>
               </text>

@@ -40,6 +40,29 @@ body:not([data-view="home"]) #accountBtn { display: none; }
   display: grid; place-items: center; background: none; border: 0; border-radius: 50%; color: var(--text);
 }
 .player-close:active { background: var(--surface-3); }
+.player-tools { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; }
+.player-tools button { position: relative; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--text-dim); }
+.player-tools button:active { background: var(--surface-3); }
+body:not(.has-track) .player-tools { display: none; }
+#sleepBtn.active { color: var(--brass); }
+#sleepBtn span:not(:empty) { position: absolute; right: 0; bottom: 3px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--brass); color: #1a1408; font: 700 11px/18px var(--font); }
+.sleep-card .group-modal-info { font-size: 15px; margin: 0 0 14px; }
+.sleep-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#sleepBtn span:empty { display: none; }
+.sleep-options .modal-btn { background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); }
+.sleep-options .wide { grid-column: 1 / -1; }
+.toast { position: fixed; left: 50%; bottom: calc(var(--dock) + 16px); z-index: 120; width: max-content; max-width: 86%; padding: 12px 18px; border-radius: 14px; background: #3a2d1f; border: 1px solid var(--glass-line); color: var(--text); font-size: 14px; transform: translateX(-50%); }
+.edit-image-btn { width: 100%; margin: 6px 0 10px; }
+/* Plağın göbeği: şarkının rengi ya da kullanıcının görseli. */
+.platter-wrap { touch-action: pan-y; }
+.platter.leaving { position: absolute; inset: 0; animation: none; }
+.tonearm { pointer-events: none; }
+.tonearm.lifted { transform: rotate(-18deg); transition-duration: .2s; }
+.label-face { fill: var(--disc, var(--brass)); }
+.platter.has-image .label { width: 128px; height: 128px; background: var(--cover) center / cover; }
+.platter.has-image .label svg { display: none; }
+.platter.has-image .label::after { content: ''; position: absolute; inset: calc(50% - 5px); border-radius: 50%; background: #0a0805; box-shadow: 0 0 0 2px rgba(255,236,204,.25); }
+.disc.has-image::before { content: ''; position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle, #0a0805 0 5%, transparent 6%), var(--cover) center / cover; }
 .deck { justify-content: safe center; overflow: hidden auto; padding: 60px 28px calc(var(--dock) + 12px); }
 /* Gövde plağın çevresinden 8px, üstünden ve sağından 30px taşar. */
 .platter-wrap { zoom: 1.2; margin: 32px 0; }
@@ -115,8 +138,8 @@ button.avatar:active { background: var(--surface-3); }
 .account-stats b { font-size: 20px; font-weight: 700; color: var(--brass); }
 .account-stats span { font-size: 13px; color: var(--text-dim); }
 .account-card .modal-btn { flex: 1; }
-.account-update { width: 100%; margin-top: 14px; padding: 10px 0 0; background: none; border: 0; border-top: 1px solid var(--glass-line); color: var(--brass); font: 600 15px var(--font); min-height: 52px; }
-.account-update span { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
+:is(.account-update, .account-sound) { width: 100%; margin-top: 14px; padding: 10px 0 0; background: none; border: 0; border-top: 1px solid var(--glass-line); color: var(--brass); font: 600 15px var(--font); min-height: 52px; }
+:is(.account-update, .account-sound) span { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
 
 /* Güncelleme penceresi */
 .update-card .last-bar { height: 6px; margin: -6px 0 18px; }
@@ -230,7 +253,11 @@ body.has-track:not(.player-open) .now-bar { display: flex; }
 }
 .nav-icon { width: 56px; height: 32px; display: grid; place-items: center; border-radius: 16px; transition: background .2s; }
 .mobile-nav button.active { color: var(--brass); font-weight: 600; }
-.mobile-nav button:not(.nav-add):active .nav-icon { background: var(--surface-3); }
+.now-play { position: relative; isolation: isolate; }
+:is(.mobile-nav button:not(.active) .nav-icon, .now-play)::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 24px; background: rgba(201,152,46,.13); opacity: 0; scale: .6; transition: opacity .25s, scale .25s;
+}
+:is(.mobile-nav button.pressing:not(.active) .nav-icon, .now-play.pressing)::after { opacity: 1; scale: 1; }
 
 /* Telefon yan çevrildiğinde plak ve kontroller yan yana durur. */
 @media (orientation: landscape) and (max-height: 500px) {

@@ -402,6 +402,12 @@
     favoriteLabel.append(favoriteInput, 'Favori');
     pop.appendChild(favoriteLabel);
 
+    const imageBtn = document.createElement('button');
+    imageBtn.className = 'modal-btn modal-btn-secondary edit-image-btn';
+    imageBtn.textContent = window.PikapImages.get(track.fileKey) ? 'Görseli değiştir' : 'Görsel ekle';
+    imageBtn.onclick = () => { closeAllPopovers(); renderPlaylist(); editTrackImage(track); };
+    pop.appendChild(imageBtn);
+
     const saveBtn = document.createElement('button');
     saveBtn.className = 'edit-save-btn';
     saveBtn.textContent = 'Kaydet';
@@ -683,7 +689,7 @@
       remove.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
       remove.onclick = (e) => {
         e.stopPropagation();
-        showConfirmModal(`"${t.title}" listeden kaldırılsın mı? ${library.inFolder ? 'Pikap klasöründeki' : 'Pikap\'a kaydedilen'} dosyası da silinir.`, () => removeTrack(t.id));
+        showConfirmModal(`"${t.title}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.`, () => removeTrack(t.id));
       };
       actions.appendChild(remove);
 
@@ -733,7 +739,35 @@
     seek.style.setProperty('--played', Number(seek.max) > 0 ? seek.value / seek.max : 0);
   }
 
-  function loadTrackById(id, autoplay, userInitiated = false, resume = false) {
+  // Eski plak kayıp gider, yenisi karşı taraftan gelir. direction: 1 sonraki, -1 önceki.
+  let discAnimation = null, armTimer;
+  function changeDisc(track, direction) {
+    const from = parseFloat(platter.style.translate) || 0; // Parmakla sürüklendiyse oradan devam eder.
+    platter.style.translate = '';
+    platter.parentElement.querySelector('.leaving')?.remove();
+    discAnimation?.cancel();
+    const animate = direction && document.body.classList.contains('player-open') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let leaving;
+    if (animate) {
+      leaving = platter.cloneNode(true);
+      [leaving, ...leaving.querySelectorAll('[id]')].forEach(node => node.removeAttribute('id'));
+      leaving.classList.add('leaving');
+      leaving.style.transform = getComputedStyle(platter).transform;
+      platter.after(leaving);
+    }
+    paintDisc(platter, track);
+    setLabelText(track ? track.title : 'Bir parça seçin');
+    if (!animate) return;
+    const away = document.getElementById('deck').clientWidth / 2 + 160;
+    leaving.animate([{ translate: `${from}px` }, { translate: `${-direction * away}px` }], { duration: 360, easing: 'ease-in', fill: 'forwards' })
+      .finished.then(() => leaving.remove(), () => {});
+    discAnimation = platter.animate([{ translate: `${direction * away}px` }, { translate: '0px' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    tonearm.classList.add('lifted'); // Plak değişirken kol kalkar.
+    clearTimeout(armTimer);
+    armTimer = setTimeout(() => tonearm.classList.remove('lifted'), 480);
+  }
+
+  function loadTrackById(id, autoplay, userInitiated = false, resume = false, direction = 0) {
     if (userInitiated && id !== currentTrackId) markSkipped();
     flushStint();
     const t = getTrackById(id);
@@ -748,7 +782,8 @@
     const filtered = getQueueTracks();
     const pos = filtered.findIndex(x => x.id === id);
     trackSub.textContent = t.artist ? t.artist : (pos >= 0 ? `Parça ${pos + 1} / ${filtered.length}` : t.title);
-    setLabelText(t.title);
+    changeDisc(t, direction);
+    needleDue = true;
     playBtn.disabled = false;
     seek.disabled = false;
     remainingRepeats = repeatMode === 3 ? 0 : repeatMode;
@@ -772,6 +807,7 @@
     const fileKey = track.fileKey;
     if (wasPlayingThis) flushStint();
     trackUrls.delete(track.fileKey);
+    window.PikapImages.remove(fileKey).catch(() => {});
     tracks = tracks.filter(t => t.id !== id);
     delete membership[id];
     delete savedMembershipByFileKey[fileKey];
@@ -791,7 +827,7 @@
       curTime.textContent = durTime.textContent = '0:00';
       trackTitle.textContent = 'Çalınmıyor';
       trackSub.textContent = 'Ekle düğmesiyle şarkı ekleyin';
-      setLabelText('Bir parça seçin');
+      changeDisc(null, 0);
       playBtn.disabled = true;
       seek.disabled = true;
       prevBtn.disabled = true;
@@ -900,7 +936,7 @@
     const track = recent[0] || getTrackById(currentTrackId) || tracks[0];
     const playing = isPlaying && track.id === currentTrackId;
     homeTrackId = track.id;
-    lastCard.querySelector('.disc').style.setProperty('--disc', discColor(track));
+    paintDisc(lastCard.querySelector('.disc'), track);
     lastCard.classList.toggle('playing', playing);
     lastCard.querySelector('small').textContent = playing ? 'Şimdi çalıyor' : recent.length ? 'Son dinlediğin' : 'Dinlemeye başla';
     lastCard.querySelector('b').textContent = track.title;
@@ -928,7 +964,7 @@
       const item = document.createElement('button');
       const disc = document.createElement('div');
       disc.className = 'disc';
-      disc.style.setProperty('--disc', discColor(track));
+      paintDisc(disc, track);
       const title = document.createElement('b');
       title.textContent = track.title;
       const note = document.createElement('span');
@@ -947,20 +983,6 @@
     currentFilter = libraryFilter = id;
     library.openLibrary();
   }
-  // Kutuda küçük görünür: küçültülmüş kopyası saklanır, özgün görsele dokunulmaz.
-  async function shrinkImage(file) {
-    const SIZE = 320;
-    const bitmap = await createImageBitmap(file);
-    const side = Math.min(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = SIZE;
-    const context = canvas.getContext('2d');
-    context.fillStyle = '#2a2119'; // Saydam görsellerin zemini
-    context.fillRect(0, 0, SIZE, SIZE);
-    context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
-    bitmap.close();
-    return canvas.toDataURL('image/jpeg', .85);
-  }
   function setGroupImage(id, image) {
     if (image) groupImages.set(id, image); else groupImages.delete(id);
     groupRow.dataset.key = '';
@@ -970,40 +992,102 @@
     storageRemove(imageKey(id));
     setGroupImage(id, null);
   }
-  function pickGroupImage(id) {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.hidden = true;
-    input.onchange = async () => {
-      input.remove();
-      if (!input.files[0]) return;
-      try {
-        const image = await shrinkImage(input.files[0]);
-        if (!playlists.some(group => group.id === id)) return;
-        if (!await storageSet(imageKey(id), image)) throw new Error('Kayıt alanı dolu');
-        setGroupImage(id, image);
-      } catch (error) {
-        console.warn('Görsel eklenemedi', error);
-        persistNote.textContent = 'Görsel eklenemedi. Başka bir görsel dene.';
-        setTimeout(() => { persistNote.textContent = ''; }, 4000);
-      }
-    };
-    input.addEventListener('cancel', () => input.remove());
-    document.body.append(input); // iOS sayfada olmayan girişin seçimini kaybedebiliyor.
-    input.click();
+  function showImageError() {
+    const note = document.createElement('div');
+    note.className = 'toast';
+    note.setAttribute('role', 'status');
+    note.textContent = 'Görsel eklenemedi. Başka bir görsel dene.';
+    document.body.append(note);
+    setTimeout(() => note.remove(), 3500);
   }
-  function showGroupImageMenu(group) {
+  function pickGroupImage(id) {
+    window.PikapImages.pick(async image => {
+      if (!playlists.some(group => group.id === id)) return;
+      if (!await storageSet(imageKey(id), image)) throw new Error('Kayıt alanı dolu');
+      setGroupImage(id, image);
+    }, showImageError);
+  }
+  function showImageMenu(name, change, remove) {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `<div class="modal-card"><h2 class="group-modal-title"></h2><div class="modal-actions">
       <button class="modal-btn modal-btn-secondary">Görseli kaldır</button><button class="modal-btn modal-btn-primary">Değiştir</button></div></div>`;
-    overlay.querySelector('h2').textContent = group.name;
+    overlay.querySelector('h2').textContent = name;
     overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
-    overlay.querySelector('.modal-btn-secondary').onclick = () => { overlay.remove(); removeGroupImage(group.id); };
-    overlay.querySelector('.modal-btn-primary').onclick = () => { overlay.remove(); pickGroupImage(group.id); };
+    overlay.querySelector('.modal-btn-secondary').onclick = () => { overlay.remove(); remove(); };
+    overlay.querySelector('.modal-btn-primary').onclick = () => { overlay.remove(); change(); };
     document.body.append(overlay);
   }
+
+  // ---------- Şarkı görselleri ----------
+
+  // Plağın göbeğini boyar; şarkının görseli varsa göbekte o durur.
+  function paintDisc(disc, track) {
+    const image = track && window.PikapImages.get(track.fileKey);
+    disc.style.setProperty('--disc', track ? discColor(track) : DISC_COLORS[0]);
+    disc.style.setProperty('--cover', image ? `url("${image}")` : 'none');
+    disc.classList.toggle('has-image', Boolean(image));
+  }
+  function refreshImages() {
+    const track = getTrackById(currentTrackId);
+    paintDisc(platter, track);
+    shelf.dataset.key = mostPlayed.dataset.key = '';
+    renderHome();
+    publishState();
+  }
+  function editTrackImage(track) {
+    const change = () => window.PikapImages.pick(async image => {
+      if (!getTrackById(track.id)) return;
+      await window.PikapImages.set(track.fileKey, image);
+      refreshImages();
+    }, showImageError);
+    if (!window.PikapImages.get(track.fileKey)) { change(); return; }
+    showImageMenu(track.title, change, async () => {
+      await window.PikapImages.remove(track.fileKey).catch(showImageError);
+      refreshImages();
+    });
+  }
+  document.getElementById('imageBtn').onclick = () => { const track = getTrackById(currentTrackId); if (track) editTrackImage(track); };
+
+  // ---------- Uyku zamanlayıcısı ----------
+
+  const sleepBtn = document.getElementById('sleepBtn');
+  let sleep = null; // { deadline } ya da { atEnd: true }
+  const sleepMinutes = () => Math.max(1, Math.ceil((sleep.deadline - Date.now()) / 60000));
+  function renderSleep() {
+    if (sleep?.deadline <= Date.now()) sleep = null; // Duraklatılmışken süresi doldu.
+    sleepBtn.classList.toggle('active', Boolean(sleep));
+    sleepBtn.querySelector('span').textContent = !sleep ? '' : sleep.atEnd ? 'son' : sleepMinutes();
+    sleepBtn.setAttribute('aria-label', !sleep ? 'Uyku zamanlayıcısı' : sleep.atEnd ? 'Uyku zamanlayıcısı: parça bitince' : `Uyku zamanlayıcısı: ${sleepMinutes()} dakika kaldı`);
+  }
+  function checkSleep() {
+    if (!sleep?.deadline) return;
+    if (Date.now() >= sleep.deadline) audio.pause();
+    renderSleep();
+  }
+  sleepBtn.onclick = () => {
+    renderSleep();
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal-card sleep-card" role="dialog" aria-label="Uyku zamanlayıcısı"><div class="stats-head"><h2>Uyku zamanlayıcısı</h2><button class="stats-close" aria-label="Kapat">✕</button></div>
+      <p class="group-modal-info"></p><div class="sleep-options"></div></div>`;
+    const close = () => overlay.remove();
+    overlay.onclick = event => { if (event.target === overlay) close(); };
+    overlay.querySelector('.stats-close').onclick = close;
+    overlay.querySelector('p').textContent = !sleep ? 'Müzik ne zaman dursun?' : sleep.atEnd ? 'Bu parça bitince duracak.' : `${sleepMinutes()} dakika sonra duracak.`;
+    const choose = (text, value, className = '') => {
+      const button = document.createElement('button');
+      button.className = `modal-btn modal-btn-secondary ${className}`;
+      button.textContent = text;
+      button.onclick = () => { sleep = value(); renderSleep(); applyVolume(); close(); };
+      overlay.querySelector('.sleep-options').append(button);
+    };
+    [15, 30, 45, 60].forEach(minutes => choose(`${minutes} dk`, () => ({ deadline: Date.now() + minutes * 60000 })));
+    choose('Parça bitince', () => ({ atEnd: true }), 'wide');
+    if (sleep) choose('Zamanlayıcıyı kapat', () => null, 'wide');
+    document.body.append(overlay);
+  };
+
   function groupTile(name, className, action) {
     const tile = document.createElement('div'), open = document.createElement('button');
     const box = document.createElement('div'), label = document.createElement('b');
@@ -1027,7 +1111,7 @@
       edit.className = 'group-image-btn';
       edit.setAttribute('aria-label', `${group.name}: ${image ? 'görseli değiştir' : 'görsel ekle'}`);
       edit.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19 5v14H5V5h14m0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4.9 8.9-3 3.9L9 13.1 6 17h12z"/></svg>';
-      edit.onclick = () => image ? showGroupImageMenu(group) : pickGroupImage(group.id);
+      edit.onclick = () => image ? showImageMenu(group.name, () => pickGroupImage(group.id), () => removeGroupImage(group.id)) : pickGroupImage(group.id);
       tile.append(edit);
       return tile;
     });
@@ -1087,7 +1171,7 @@
       await libraryReady;
       let failures = 0;
       for (const [index, song] of songs.entries()) {
-        persistNote.textContent = `${index + 1}/${songs.length} şarkı ${library.inFolder ? 'Pikap klasörüne' : 'Pikap\'a'} kopyalanıyor…`;
+        persistNote.textContent = `${index + 1}/${songs.length} şarkı Pikap klasörüne kopyalanıyor…`;
         try {
           const { path, url } = await library.save(song);
           addTrack({ ...song, path }, url);
@@ -1142,6 +1226,29 @@
     flushStint();
     trackSub.textContent = 'Ses dosyası yüklenemedi.';
   });
+
+  // ---------- Plak sesi ve yumuşak geçiş ----------
+
+  const FADE_OUT = 5; // Parçanın sonunda sesin kısıldığı süre (saniye)
+  let needleDue = false, fadeStart = 0, fadeLength = 1, volumeTimer;
+  function applyVolume() {
+    clearTimeout(volumeTimer);
+    let level = (performance.now() - fadeStart) / fadeLength;
+    if (audio.duration >= 15) level = Math.min(level, (audio.duration - audio.currentTime) / FADE_OUT);
+    if (sleep?.deadline) level = Math.min(level, (sleep.deadline - Date.now()) / 10000);
+    level = Math.min(Math.max(level, 0), 1);
+    audio.volume = level ** 1.5;
+    if (level < 1 && !audio.paused) volumeTimer = setTimeout(applyVolume, 50);
+  }
+  audio.addEventListener('play', () => {
+    renderSleep();
+    fadeStart = performance.now();
+    fadeLength = needleDue ? 900 : 200;
+    if (needleDue) window.PikapSound.needle();
+    needleDue = false;
+    applyVolume();
+  });
+  audio.addEventListener('timeupdate', () => { applyVolume(); checkSleep(); });
 
   // ---------- Playback controls ----------
 
@@ -1200,17 +1307,19 @@
     if (shuffleOn) {
       if (currentTrackId !== null) shuffleHistory.push(currentTrackId);
       const nextId = getNextShuffledId(filtered);
-      if (nextId !== undefined) loadTrackById(nextId, fromEnded || isPlaying, !fromEnded);
+      if (nextId !== undefined) loadTrackById(nextId, fromEnded || isPlaying, !fromEnded, false, 1);
       else setPlayingState(false);
     } else {
       const next = filtered[(pos + 1) % filtered.length];
-      loadTrackById(next.id, fromEnded || isPlaying, !fromEnded);
+      loadTrackById(next.id, fromEnded || isPlaying, !fromEnded, false, 1);
     }
   }
 
   audio.addEventListener('ended', () => {
     flushStint();
     playCountedForLoad = false;
+    needleDue = true;
+    if (sleep?.atEnd) { sleep = null; renderSleep(); setPlayingState(false); return; }
     if (repeatMode === 3) { audio.currentTime = 0; playAudio(); return; }
     if (repeatMode > 0 && remainingRepeats > 0) { remainingRepeats--; audio.currentTime = 0; playAudio(); return; }
     advanceToNext(true);
@@ -1224,14 +1333,14 @@
       if (shuffleHistory.length > 0) {
         const prevId = shuffleHistory.pop();
         if (currentTrackId !== null) shuffleQueue.unshift(currentTrackId);
-        if (getTrackById(prevId)) { loadTrackById(prevId, isPlaying, true); return; }
+        if (getTrackById(prevId)) { loadTrackById(prevId, isPlaying, true, false, -1); return; }
       }
       const nextId = getNextShuffledId(filtered);
-      if (nextId !== undefined) loadTrackById(nextId, isPlaying, true);
+      if (nextId !== undefined) loadTrackById(nextId, isPlaying, true, false, -1);
       return;
     }
     const prev = filtered[(pos - 1 + filtered.length) % filtered.length];
-    loadTrackById(prev.id, isPlaying, true);
+    loadTrackById(prev.id, isPlaying, true, false, -1);
   });
 
   nextBtn.addEventListener('click', () => {
@@ -1283,8 +1392,9 @@
   // Alt çubuğu ve Android bildirimini günceller.
   function publishState() {
     if (!window.PikapPlayer) return;
+    const track = getTrackById(currentTrackId);
     library.publish({
-      track: getTrackById(currentTrackId), playing: isPlaying, canNavigate: !nextBtn.disabled,
+      track, cover: track && { color: discColor(track), image: window.PikapImages.get(track.fileKey) || '' }, playing: isPlaying, canNavigate: !nextBtn.disabled,
       currentTime: audio.currentTime, duration: Number.isFinite(audio.duration) ? audio.duration : 0
     });
   }
@@ -1516,6 +1626,7 @@
         if (typeof image === 'string' && image.startsWith('data:image/')) groupImages.set(id, image);
       }
     }
+    window.PikapImages.load().then(refreshImages, error => console.warn('Görseller açılamadı', error));
     if (Number.isFinite(savedPosition?.time)) lastPosition = savedPosition;
     if (savedMembership && typeof savedMembership === 'object') savedMembershipByFileKey = savedMembership;
     await restoreLibrary();

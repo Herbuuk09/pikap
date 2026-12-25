@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
@@ -32,6 +33,7 @@ public class PlayerService extends Service {
     private static String title = "", artist = "";
     private static boolean playing, canNavigate;
     private static long position, duration, updatedAt;
+    private static Bitmap cover;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable idleStop = this::stopSelf;
@@ -62,6 +64,12 @@ public class PlayerService extends Service {
                 android.util.Log.w("Pikap", "Arka plan servisi başlatılamadı", error);
             }
         }
+    }
+
+    /** Bildirimde görünen kapak; sayfa çizer. */
+    static void setCover(Bitmap picture) {
+        cover = picture;
+        if (instance != null) instance.refresh();
     }
 
     @Override
@@ -101,6 +109,7 @@ public class PlayerService extends Service {
         session.setMetadata(new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+            .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, duration > 0 ? duration : -1)
             .build());
 
@@ -120,15 +129,18 @@ public class PlayerService extends Service {
         Notification.MediaStyle style = new Notification.MediaStyle().setMediaSession(session.getSessionToken());
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.note)
+            .setLargeIcon(cover)
+            .setColor(getColor(R.color.bg))
+            .setColorized(true)
             .setContentTitle(title)
             .setContentText(artist)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(playing)
             .setShowWhen(false)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
-        if (canNavigate) builder.addAction(action("previous", "Önceki", android.R.drawable.ic_media_previous));
-        builder.addAction(action("toggle", playing ? "Duraklat" : "Çal", playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play));
-        if (canNavigate) builder.addAction(action("next", "Sonraki", android.R.drawable.ic_media_next));
+        if (canNavigate) builder.addAction(action("previous", "Önceki", R.drawable.previous));
+        builder.addAction(action("toggle", playing ? "Duraklat" : "Çal", playing ? R.drawable.pause : R.drawable.play));
+        if (canNavigate) builder.addAction(action("next", "Sonraki", R.drawable.next));
         style.setShowActionsInCompactView(canNavigate ? new int[] { 0, 1, 2 } : new int[] { 0 });
         return builder.setStyle(style).build();
     }

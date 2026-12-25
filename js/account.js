@@ -31,6 +31,7 @@
       <input class="group-modal-input" type="text" maxlength="20" placeholder="Adın" aria-label="Adın" autocomplete="off">
       <div class="account-stats"><div><b>${trackCount}</b><span>parça</span></div><div><b>${duration(seconds)}</b><span>dinledin</span></div></div>
       <div class="modal-actions"><button type="button" class="modal-btn modal-btn-secondary">İstatistikler</button><button class="modal-btn modal-btn-primary">Kaydet</button></div>
+      <button type="button" class="account-sound">Plak sesi<span></span></button>
       <button type="button" class="account-update">Güncellemeleri denetle<span></span></button>
     </form>`;
     const close = () => overlay.remove();
@@ -39,6 +40,14 @@
     fillAvatar(overlay.querySelector('.avatar'));
     overlay.onclick = event => { if (event.target === overlay) close(); };
     overlay.querySelector('.stats-close').onclick = close;
+    const sound = overlay.querySelector('.account-sound');
+    const showSound = () => {
+      const on = window.PikapSound.isEnabled();
+      sound.setAttribute('aria-pressed', String(on));
+      sound.lastChild.textContent = on ? 'Açık: parça başlarken iğne sesi duyulur' : 'Kapalı';
+    };
+    sound.onclick = () => { window.PikapSound.setEnabled(!window.PikapSound.isEnabled()); showSound(); };
+    showSound();
     overlay.querySelector('.modal-btn-secondary').onclick = () => { close(); document.getElementById('statsBtn').click(); };
     if (!window.PikapNative.selfUpdates()) { // Play Store sürümü: yalnızca sürüm yazar.
       const button = overlay.querySelector('.account-update');

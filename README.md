@@ -6,12 +6,6 @@ Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küç�
 
 [**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Yeni sürüm çıkınca uygulama açılışta sorar, indirir ve Android'in kurulum penceresini açar; şarkılar ve ayarlar kalır. Elle bakmak için sağ üstteki **Hesap > Güncellemeleri denetle**.
 
-## iPhone
-
-iPhone APK kuramaz; aynı uygulama Safari'den ana ekrana eklenen bir web uygulaması olarak kurulur. Dosyalar telefona kaydedilir ve internetsiz açılır. Şarkılar Dosyalar uygulamasından seçilir ve uygulamanın kendi deposunda durur; `Music/Pikap` klasörü yalnızca Android'dedir. Uygulama ana ekrandan silinirse şarkılar da silinir.
-
-`ios/` kaynakları tutar, `npm run ios` yayınlanacak siteyi `docs/` klasörüne hazırlar. `docs/` elle düzenlenmez; her sürümde yeniden üretilir.
-
 ## Bilgisayarda çalıştırma
 
 **Mobil Onizleme.bat** dosyasına çift tıklayın veya `npm start` çalıştırın. Uygulama telefon görünümünde açılır; `js/`, `css/` veya `mobil/web/` içinde bir dosya kaydedildiğinde kendini yeniler. Windows Müzik klasöründeki şarkıları, klasör boşsa deneme seslerini kullanır. Node.js dışında kurulum gerektirmez.
@@ -28,7 +22,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 
 ## Play Store
 
-`npm run play`, `mobil/Pikap.aab` dosyasını üretir. Bu sürümde internet ve kurulum izni yoktur, uygulama kendini güncellemez. `C:\Android\Sdk` içinde `bundletool-all-1.18.3.jar` da gerekir. Yükleme anahtarı `mobil/imza/` içindedir. Mağaza metinleri ve görselleri `magaza/` klasöründedir; gizlilik politikası `ios/gizlilik.html` dosyasından üretilir.
+`npm run play`, `mobil/Pikap.aab` dosyasını üretir. Bu sürümde internet ve kurulum izni yoktur, uygulama kendini güncellemez. `C:\Android\Sdk` içinde `bundletool-all-1.18.3.jar` da gerekir. Yükleme anahtarı `mobil/imza/` içindedir. Mağaza metinleri ve görselleri `magaza/` klasöründedir; gizlilik politikası `docs/gizlilik.html` dosyasıdır ve GitHub Pages'te yayınlanır.
 
 ## Dosyalar
 
@@ -37,6 +31,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 - `js/app.js`: kütüphane, gruplar, seçim, oynatma ve istatistikler.
 - `js/account.js`: ana sayfadaki selamlama ve hesap penceresi (ad yalnızca telefonda saklanır).
 - `js/bubble.js`: seçili öğenin arkasında kayan altın baloncuk. `css/inter.css`: gömülü Inter yazı tipi.
+- `js/sound.js`: plak başlarken duyulan iğne sesi. `js/images.js`: şarkı ve grup görselleri.
 - `js/storage.js`, `js/track-model.js`: kayıt ve parça modeli.
 - `mobil/web/mobile.js`: telefon katmanı; şarkı listesi, seçici, sayfalar ve Android bağlantısı.
 - `mobil/android/`: Android penceresi, arka planda çalma, bildirim ve kulaklık kontrolleri.
@@ -46,4 +41,4 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 
 ## Kontrol
 
-`npm install`, ardından `npm test`: veri modelini, telefon arayüzünü ve iPhone sürümünü kurulu Microsoft Edge ile dener.
+`npm install`, ardından `npm test`: veri modelini ve telefon arayüzünü kurulu Microsoft Edge ile dener.

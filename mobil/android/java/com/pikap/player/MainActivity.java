@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Insets;
 import android.media.MediaMetadataRetriever;
 import android.media.MediaScannerConnection;
@@ -20,6 +22,7 @@ import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -381,6 +384,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openSettings() {
             main.post(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+        }
+
+        /** Bildirimin kapağı: "data:image/jpeg;base64,…" ya da boş. */
+        @JavascriptInterface
+        public void cover(String picture) {
+            byte[] data = Base64.decode(picture.substring(picture.indexOf(',') + 1), Base64.DEFAULT);
+            Bitmap bitmap = data.length == 0 ? null : BitmapFactory.decodeByteArray(data, 0, data.length);
+            main.post(() -> {
+                if (current == MainActivity.this) PlayerService.setCover(bitmap);
+            });
         }
 
         @JavascriptInterface
