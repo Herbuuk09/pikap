@@ -49,10 +49,10 @@
     // İstatistikler
     'Bugün dinlenen': 'Listened today', 'En çok dinlenen sanatçı': 'Top artist', 'En çok dinlenen albüm': 'Top album', 'En çok tekrar edilen parçalar': 'Most repeated song', 'Henüz veri yok': 'No data yet', '{0} kez': ['{0} time', '{0} times'], 'Günün hangi saatinde dinliyorsun': 'When you listen during the day', 'Dinleme geçmişi': 'Listening history', '{0} gün': ['{0} day', '{0} days'],
     // Karşılama, giriş ve görünüm
-    'OneDrive, Google Drive ya da telefonundaki yedek dosyanı seç.': 'Choose your backup file from OneDrive, Google Drive or your phone.', 'Yedek dosyasını seç': 'Choose backup file',
     'Kullanıcı adı': 'Username', 'Kullanıcı adı zorunlu.': 'A username is required.', 'Kullanıcı adı {0}-{1} karakter olmalı.': 'The username must be {0}-{1} characters.', 'Şifre en az {0} karakter olmalı.': 'The password needs at least {0} characters.', 'Şifre': 'Password',
+    'Hesaptan çık': 'Sign out', 'Çık': 'Sign out', 'Giriş ekranına dönersin. Şarkıların, listelerin ve ayarların silinmez.': 'You will return to the sign-in screen. Your songs, playlists and settings are kept.',
     'Zorunlu alan': 'Required', 'İsteğe bağlı': 'Optional', 'Göster': 'Show', 'Gizle': 'Hide', 'Beni hatırla': 'Remember me',
-    'Uygulama doğrudan açılır.': 'The app opens straight away.', 'Her açılışta giriş ekranı gelir.': 'The sign-in screen appears every time.', 'Yedeğim var, geri yükle': 'I have a backup, restore it', 'Kaydol': 'Sign up', 'Hesabın yalnızca bu telefonda durur, e-posta istenmez.': 'Your account stays on this phone. No email needed.',
+    'Uygulama doğrudan açılır.': 'The app opens straight away.', 'Her açılışta giriş ekranı gelir.': 'The sign-in screen appears every time.', 'Kaydol': 'Sign up',
     'Olmadı. Yeniden dene.': 'That did not work. Try again.', 'HOŞ GELDİN :)': 'WELCOME :)', 'TEKRAR HOŞ GELDİN :)': 'WELCOME BACK :)', 'Giriş yap': 'Sign in', 'Şifre yanlış.': 'Wrong password.',
     'Şifreni yaz.': 'Enter your password.', 'Şifremi unuttum': 'Forgot password', 'Şifreni kaldır': 'Remove your password', 'Pikap şifresini kaldırmak için telefonunun kilidini aç.': 'Unlock your phone to remove the Pikap password.', 'Telefonunda ekran kilidi yok. Önce bir ekran kilidi koy, sonra yeniden dene.': 'Your phone has no screen lock. Set one up first, then try again.',
     'Şifre kaldırıldı. Hesap bölümünden yenisini koyabilirsin.': 'Password removed. You can set a new one under Account.', 'Uygulama rengi': 'App colour', 'Altın': 'Gold', 'Kiremit': 'Brick', 'Yeşil': 'Green',

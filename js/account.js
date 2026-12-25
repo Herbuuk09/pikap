@@ -84,6 +84,7 @@
       <button type="button" class="account-widget">${T`Ana ekrana widget ekle`}<span>${T`Çalan parça ve düğmeler`}</span></button>
       <button type="button" class="account-backup">${T`Yedekleme`}<span>${T`OneDrive veya Google Drive`}</span></button>
       <button type="button" class="account-update">${T`Güncellemeleri denetle`}<span></span></button>
+      <button type="button" class="account-signout">${T`Hesaptan çık`}</button>
     </form>`;
     const close = () => overlay.remove();
     const input = overlay.querySelector('input');
@@ -102,6 +103,7 @@
       button.setAttribute('aria-pressed', String(active));
       button.onclick = () => PikapText.setLanguage(button.dataset.language);
     });
+    overlay.querySelector('.account-signout').onclick = () => { close(); window.PikapWelcome.signOut(); };
     const widget = overlay.querySelector('.account-widget');
     widget.hidden = !window.PikapNative.canAddWidget();
     widget.onclick = () => { close(); window.PikapNative.addWidget(); };

@@ -32,24 +32,18 @@
     return JSON.stringify({ format: 1, created: Date.now(), songs, storage, images: window.PikapImages.all(), lyrics: await window.PikapLyrics.all() });
   }
 
-  // restoreOnly: karşılama ekranında yalnızca geri yükleme gösterilir.
-  async function open(restoreOnly = false) {
+  async function open() {
     sheet?.remove();
     sheet = document.createElement('div');
     sheet.className = 'modal-overlay';
     sheet.innerHTML = `<div class="modal-card update-card backup-card" role="dialog" aria-label="${T`Yedekleme`}">
-      <div class="stats-head"><h2>${restoreOnly ? T`Yedekten geri yükle` : T`Yedekleme`}</h2><button class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
+      <div class="stats-head"><h2>${T`Yedekleme`}</h2><button class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
       <p class="group-modal-info">${T`Listelerin, görsellerin ve istatistiklerin tek dosya olarak seçtiğin buluta kaydedilir.`}</p>
       <label class="popover-item backup-songs"><input type="checkbox" checked><span></span></label>
       <p class="modal-message backup-note" role="status"></p><div class="last-bar" hidden><i></i></div>
       <div class="backup-actions"><button class="modal-btn modal-btn-primary" data-cloud="onedrive">${T`OneDrive'a yedekle`}</button><button class="modal-btn modal-btn-primary" data-cloud="drive">${T`Google Drive'a yedekle`}</button><button class="modal-btn modal-btn-secondary">${T`Yedekten geri yükle`}</button></div>
       <button class="update-browser" hidden>${T`Başka yere kaydet`}</button>
     </div>`;
-    if (restoreOnly) {
-      sheet.querySelector('.backup-card').classList.add('restore-only');
-      sheet.querySelector('.group-modal-info').textContent = T`OneDrive, Google Drive ya da telefonundaki yedek dosyanı seç.`;
-      sheet.querySelector('.modal-btn-secondary').textContent = T`Yedek dosyasını seç`;
-    }
     const overlay = sheet, withSongs = overlay.querySelector('input');
     overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
     overlay.querySelector('.stats-close').onclick = () => overlay.remove();
@@ -65,7 +59,6 @@
     overlay.querySelector('.modal-btn-secondary').onclick = () => window.PikapNative.chooseBackup();
     overlay.querySelector('.update-browser').onclick = () => { cloud = ''; window.PikapNative.shareBackup(); };
     document.body.append(overlay);
-    if (restoreOnly) { say(''); return; }
     const last = await storageGet(LAST);
     say(busy ? T`Yedekleme sürüyor…` : last ? T`Son yedek: ${day(last.time || last) + (CLOUDS[last.cloud] ? `, ${CLOUDS[last.cloud]}` : '')}` : T`Henüz yedek almadın.`);
   }

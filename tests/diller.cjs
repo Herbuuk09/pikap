@@ -105,7 +105,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.tap('.groups .group-tile:nth-child(2) > button:first-child'); await nav(0);
 
     await page.tap('#accountBtn'); await check('hesap');
-    await page.tap('.account-look'); await check('gorunum'); await back(); await page.tap('#accountBtn'); await page.tap('.account-login'); await check('sifre-ve-giris'); await back(); await page.tap('#accountBtn'); await page.tap('.account-card .avatar'); await check('profil');
+    await page.tap('.account-look'); await check('gorunum'); await back(); await page.tap('#accountBtn'); await page.tap('.account-signout'); await check('cikis'); await back(); await page.tap('#accountBtn'); await page.tap('.account-login'); await check('sifre-ve-giris'); await back(); await page.tap('#accountBtn'); await page.tap('.account-card .avatar'); await check('profil');
     await page.tap('.account-sound'); await check('ses-ayarlari'); await back();
     await page.tap('#accountBtn'); await page.tap('.account-update'); await check('guncelleme'); await page.waitForTimeout(200); await check('guncel');
     await page.evaluate(() => PikapMobile.updateChecked(null)); await check('denetlenemedi');

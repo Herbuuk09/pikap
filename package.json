@@ -1,7 +1,7 @@
 {
   "name": "pikap",
   "productName": "Pikap",
-  "version": "1.14.2",
+  "version": "1.14.3",
   "description": "Telefon için yerel müzik çalar",
   "private": true,
   "scripts": {

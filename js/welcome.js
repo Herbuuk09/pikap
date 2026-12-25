@@ -3,7 +3,7 @@
   'use strict';
   const { storageGet, storageSet, storageRemove } = window.PikapStorage;
   const theme = window.PikapTheme, profile = window.PikapAccount;
-  const MIN = 2, MAX = 20, MIN_PASSWORD = 4, ROUNDS = 150000;
+  const MIN = 2, MAX = 20, MIN_PASSWORD = 4, ROUNDS = 150000, SHORT_WAIT = 1300;
   const canLock = Boolean(window.crypto?.subtle); // Olmayan telefonda şifre sorulmaz.
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let screen = null, step = '', ownerAsked = null;
@@ -44,7 +44,7 @@
   }
   const passwordError = password => password && [...password].length < MIN_PASSWORD ? T`Şifre en az ${MIN_PASSWORD} karakter olmalı.` : '';
 
-  // İçinde "Zorunlu alan" ya da "İsteğe bağlı" yazan kutu. Şifrede yazmaya başlayınca yerine Göster düğmesi gelir.
+  // İçinde "Zorunlu alan" ya da "İsteğe bağlı" yazan kutu. Yazmaya başlayınca kaybolur; şifrede yerine Göster düğmesi gelir.
   function field({ label, tag, secret, value = '', check }) {
     const box = el('div', 'field'), input = el('input'), row = el('div', 'field-box'), mark = el('span', 'field-tag', tag), error = el('p', 'field-error');
     input.type = secret ? 'password' : 'text';
@@ -60,7 +60,7 @@
       input.type = input.type === 'password' ? 'text' : 'password';
       eye.textContent = input.type === 'password' ? T`Göster` : T`Gizle`;
     };
-    let touched = false;
+    let touched = false, timer;
     function show(message) {
       error.textContent = message;
       box.classList.toggle('wrong', Boolean(message));
@@ -68,21 +68,23 @@
       return !message;
     }
     function refresh() {
-      const length = [...tidy(input.value)].length;
-      mark.textContent = !secret && length ? `${length}/${MAX}` : tag || '';
-      mark.hidden = Boolean(secret && input.value) || !mark.textContent;
+      mark.hidden = Boolean(input.value) || !tag;
       eye.hidden = !secret || !input.value;
     }
     input.oninput = () => {
       refresh();
-      if (!secret && [...tidy(input.value)].length > MAX) touched = true;
-      show(touched ? check(input.value) : '');
+      clearTimeout(timer);
+      if (secret) { show(touched ? check(input.value) : ''); return; }
+      // Uzun ad hemen, kısa ad yazmayı bırakınca uyarılır.
+      const error = check(input.value), long = [...tidy(input.value)].length > MAX;
+      show(long ? error : '');
+      if (error && !long) timer = setTimeout(() => show(error), SHORT_WAIT);
     };
-    input.onblur = () => { if (input.value) { touched = true; show(check(input.value)); } };
+    input.onblur = () => { if (secret && input.value) { touched = true; show(check(input.value)); } };
     row.append(input, mark, eye);
     box.append(row, error);
     refresh();
-    return { box, input, show, valid() { touched = true; const good = show(check(input.value)); if (!good) input.focus(); return good; } };
+    return { box, input, show, valid() { clearTimeout(timer); touched = true; const good = show(check(input.value)); if (!good) input.focus(); return good; } };
   }
   function rememberRow(on) {
     const button = el('button', 'switch-row remember');
@@ -122,6 +124,20 @@
     screen.replaceChildren(...nodes);
     screen.scrollTop = 0;
   }
+  // Eski ekran yana kayıp söner, yenisi parça parça öteki yandan gelir. way: 1 ileri, -1 geri
+  let moving = false;
+  const pieces = () => [...screen.children].flatMap(node => node.matches('form') ? [...node.children] : node);
+  async function slide(way, name, ...nodes) {
+    if (still.matches || !step) { put(name, ...nodes); return; }
+    if (moving) return;
+    moving = true;
+    screen.style.pointerEvents = 'none';
+    await Promise.all(pieces().map(node => node.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-56 * way}px)` }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished));
+    put(name, ...nodes);
+    pieces().forEach((node, index) => node.animate([{ opacity: 0, transform: `translateX(${72 * way}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: index * 55, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }));
+    screen.style.pointerEvents = '';
+    moving = false;
+  }
   const dots = active => { const row = el('div', 'welcome-dots'); row.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 3; i++) row.append(el('i', i === active ? 'active' : '')); return row; };
 
   function registerForm() {
@@ -131,11 +147,9 @@
     const password = field({ label: T`Şifre`, tag: T`İsteğe bağlı`, secret: true, check: passwordError });
     password.input.autocomplete = 'new-password';
     const remember = rememberRow(true);
-    const restore = el('button', 'welcome-link', T`Yedeğim var, geri yükle`);
-    restore.onclick = () => window.PikapBackup.open(true);
     form.append(name.box);
     if (canLock) form.append(password.box);
-    form.append(remember.button, primary(T`Kaydol`), restore, el('p', 'welcome-note', T`Hesabın yalnızca bu telefonda durur, e-posta istenmez.`));
+    form.append(remember.button, primary(T`Kaydol`));
     onSubmit(form, async () => {
       const good = name.valid();
       if (!password.valid() || !good) { if (!good) name.input.focus(); return; }
@@ -178,7 +192,7 @@
     form.append(who);
     const password = field({ label: T`Şifre`, secret: true, check: () => '' });
     password.input.autocomplete = 'current-password';
-    const remember = rememberRow(false);
+    const remember = rememberRow(account.remember);
     if (account.password) form.append(password.box);
     form.append(remember.button, primary(T`Giriş yap`));
     onSubmit(form, async () => {
@@ -187,7 +201,7 @@
         password.input.focus();
         return;
       }
-      if (remember.value()) await storageSet('account', { ...account, remember: true });
+      await storageSet('account', { remember: remember.value(), password: account.password });
       enter();
       if (await storageGet('welcome-step')) lookScreen(); else finish();
     });
@@ -210,7 +224,7 @@
     if (!after) return;
     if (result === 'missing') { toast(T`Telefonunda ekran kilidi yok. Önce bir ekran kilidi koy, sonra yeniden dene.`); return; }
     if (result !== 'yes') return;
-    await storageSet('account', { ...await storageGet('account'), password: null });
+    await storageSet('account', { ...await storageGet('account'), password: null, signedOut: false });
     toast(T`Şifre kaldırıldı. Hesap bölümünden yenisini koyabilirsin.`);
     after();
   }
@@ -250,12 +264,12 @@
     return row;
   }
 
-  function lookScreen() {
+  function lookScreen(way = 1) {
     const form = el('form', 'welcome-form'), rows = el('div', 'sound-rows');
     window.PikapPlayback.settings(rows);
     form.append(section(T`Uygulama rengi`, colorRow()), section(T`Pikap gövdesi`, bodyRow()), section(T`Dil`, languageRow()), section(T`Ayarlar`, rows), primary(T`Devam`));
     form.onsubmit = event => { event.preventDefault(); storageSet('welcome-step', 'songs'); songsScreen(); };
-    put('look', dots(1), el('h1', '', T`Zevkine göre ayarla`), el('p', 'welcome-note', T`Hepsini sonra Hesap bölümünden değiştirebilirsin.`), form);
+    slide(way, 'look', dots(1), el('h1', '', T`Zevkine göre ayarla`), el('p', 'welcome-note', T`Hepsini sonra Hesap bölümünden değiştirebilirsin.`), form);
   }
   function songsScreen() {
     const form = el('form', 'welcome-form'), who = el('div', 'welcome-who'), picture = el('div', 'avatar');
@@ -266,7 +280,7 @@
     form.append(who, section(T`Profil fotoğrafı`, profile.pictures(() => profile.fill(picture))),
       section(T`Parça ekle`, el('p', 'welcome-note', T`Telefonundaki şarkıları seç. İstediğin zaman Ekle düğmesinden yenilerini eklersin.`)), primary(T`Parça ekle`), skip);
     form.onsubmit = event => { event.preventDefault(); finish(); window.PikapNative.requestSongs(); };
-    put('songs', dots(2), el('h1', '', T`Son bir adım`), form);
+    slide(1, 'songs', dots(2), el('h1', '', T`Son bir adım`), form);
   }
   function finish() {
     storageRemove('welcome-step');
@@ -281,9 +295,10 @@
   // Geri tuşu: ayarlarda bir adım geri gider; kayıt ve girişte uygulamadan çıkar (null: karşılama açık değil)
   function back() {
     if (!screen) return null;
+    if (moving) return true;
     if (step !== 'songs') return false;
     storageSet('welcome-step', 'look');
-    lookScreen();
+    lookScreen(-1);
     return true;
   }
 
@@ -354,7 +369,23 @@
     });
   }
 
-  window.PikapWelcome = Object.freeze({ back, nameError, openLook, openLogin, ownerConfirmed });
+  // Yalnızca girişi kapatır; şarkılar, listeler ve ayarlar telefonda kalır.
+  function signOut() {
+    const { card, close } = sheet(T`Hesaptan çık`, 'signout-card'), actions = el('div', 'modal-actions');
+    const cancel = el('button', 'modal-btn modal-btn-secondary', T`Vazgeç`), leave = el('button', 'modal-btn modal-btn-primary', T`Çık`);
+    cancel.onclick = close;
+    leave.type = 'submit';
+    actions.append(cancel, leave);
+    card.append(el('p', 'modal-message', T`Giriş ekranına dönersin. Şarkıların, listelerin ve ayarların silinmez.`), actions);
+    onSubmit(card, async () => {
+      if (!await storageSet('account', { remember: true, password: null, ...await storageGet('account'), signedOut: true })) throw new Error('Kayıt alanı dolu');
+      sessionStorage.removeItem('pikap-open');
+      window.PikapPlayer.stop();
+      window.PikapNative.reload();
+    });
+  }
+
+  window.PikapWelcome = Object.freeze({ back, signOut, nameError, openLook, openLogin, ownerConfirmed });
   if (theme.start) {
     screen = el('main', 'welcome');
     document.body.append(screen);

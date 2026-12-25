@@ -19,15 +19,18 @@ require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
     assert.equal(await page.evaluate(() => PikapMobile.back()), false, 'geri tuşu kaydı atlatmaz');
     const name = page.locator('.field input').first(), password = page.locator('.field input').nth(1), error = page.locator('.field-error').first();
     await page.tap('.welcome-go'); assert.equal(await error.innerText(), 'Kullanıcı adı zorunlu.');
-    await name.fill('a'); assert.equal(await error.innerText(), 'Kullanıcı adı 2-20 karakter olmalı.');
+    await name.fill('a'); await page.waitForTimeout(900); assert.equal(await error.innerText(), '', 'kısa ad hemen uyarılmaz'); await page.waitForTimeout(600); assert.equal(await error.innerText(), 'Kullanıcı adı 2-20 karakter olmalı.');
+    await name.fill('ab'); assert.equal(await error.innerText(), ''); await name.fill('a'); await name.fill('abc'); await page.waitForTimeout(1500); assert.equal(await error.innerText(), '', 'düzeltilen ad uyarılmaz');
+    await name.fill('a'.repeat(20)); assert.equal(await error.innerText(), '');
     await name.fill('a'.repeat(21)); assert.equal(await error.innerText(), 'Kullanıcı adı 2-20 karakter olmalı.');
-    assert.equal(await page.locator('.field-tag').first().innerText(), '21/20'); await fits(page, 'h-3-uzun-ad');
+    assert.equal(await page.locator('.field-tag').first().isVisible(), false); assert.equal(await page.locator('.welcome-register :is(.welcome-link, .welcome-note)').count(), 0); await fits(page, 'h-3-uzun-ad');
     await page.tap('.welcome-go'); assert.equal(await stored(page, 'account'), null);
     await name.fill('  deniz   k '); assert.equal(await error.innerText(), '');
     await password.fill('123'); await page.tap('.welcome-go'); assert.equal(await page.locator('.field-error').nth(1).innerText(), 'Şifre en az 4 karakter olmalı.');
     await password.fill('gizli-şifre'); await page.tap('.field-eye:visible'); assert.equal(await password.getAttribute('type'), 'text');
     await page.tap('.remember'); assert.equal(await page.locator('.remember').getAttribute('aria-checked'), 'false');
-    await page.tap('.welcome-go'); await page.waitForSelector('.welcome-look');
+    await page.evaluate(() => { const old = Element.prototype.animate; window.slides = 0; Element.prototype.animate = function (...args) { if (this.closest('.welcome')) window.slides++; return old.apply(this, args); }; });
+    await page.tap('.welcome-go'); await page.waitForTimeout(330); await page.shot('h-3b-gecis'); await page.waitForSelector('.welcome-look'); assert.ok(await page.evaluate(() => window.slides) > 8, 'ekran animasyonla değişir');
     const account = await stored(page, 'account');
     assert.equal(account.remember, false); assert.ok(!JSON.stringify(await page.evaluate(() => ({ ...localStorage }))).includes('gizli'), 'şifre açık saklanmaz');
     await fits(page, 'h-4-ayarla');
@@ -87,6 +90,19 @@ require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
     // Şifresiz ve hatırlanmayan: yalnızca giriş düğmesi; hatırla açılınca bir daha sorulmaz
     page = await restart(page); await page.waitForSelector('.welcome-login'); assert.equal(await page.locator('.field').count(), 0); await page.tap('.remember'); await page.tap('.welcome-go'); await page.waitForSelector('.welcome', { state: 'detached' });
     page = await restart(page); await page.waitForTimeout(400); assert.equal(await page.locator('.welcome').count(), 0);
+
+    // Çıkış: hatırla açık olsa da giriş ekranı gelir, uygulama kapanıp açılınca da; şarkılar ve ayarlar kalır
+    const kept = () => page.evaluate(() => ['mobile-library', 'playlists', 'look', 'profile'].map(key => localStorage.getItem(`pikap:${key}`)));
+    const before = await kept();
+    await page.tap('#accountBtn'); await page.tap('.account-signout'); await fits(page, 'h-15-cikis'); await page.tap('.signout-card .modal-btn-secondary'); assert.equal(await page.locator('.modal-overlay').count(), 0);
+    await page.tap('#accountBtn'); await page.tap('.account-signout'); await Promise.all([page.waitForEvent('load'), page.tap('.signout-card .modal-btn-primary')]); await page.waitForSelector('.welcome-login');
+    page = await restart(page); await page.waitForSelector('.welcome-login'); assert.equal(await page.evaluate(() => PikapMobile.back()), false); assert.equal(await page.locator('.remember').getAttribute('aria-checked'), 'true');
+    await page.tap('.welcome-go'); await page.waitForSelector('.welcome', { state: 'detached' }); assert.deepEqual(await kept(), before);
+    page = await restart(page); await page.waitForTimeout(400); assert.equal(await page.locator('.welcome').count(), 0);
+    // Şifreli hesapta çıkınca şifre sorulur
+    await page.tap('#accountBtn'); await page.tap('.account-login'); await page.fill('.login-card .field input', 'son-1'); await page.tap('.login-card .welcome-go'); await page.waitForSelector('.login-card', { state: 'detached' });
+    await page.tap('#accountBtn'); await page.tap('.account-signout'); await Promise.all([page.waitForEvent('load'), page.tap('.signout-card .modal-btn-primary')]); await page.waitForSelector('.welcome-login');
+    await page.tap('.welcome-go'); await message(page, '.field-error', 'Şifreni yaz.'); await page.fill('.field input', 'son-1'); await page.tap('.welcome-go'); await page.waitForSelector('.welcome', { state: 'detached' });
   }
 
   // Eski sürümden gelen kullanıcı: adı hazır gelir ama kaydolması gerekir; İngilizce, küçük ve yatay ekran
@@ -95,7 +111,6 @@ require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
     await page.waitForSelector('.welcome-intro h1'); await fits(page, 'h-20-kucuk'); await page.tap('.welcome'); await page.waitForSelector('.welcome-register form'); await fits(page, 'h-21-kucuk-kayit');
     assert.equal(await page.locator('.field input').first().inputValue(), 'Old user');
     await page.reload(); await page.tap('.welcome'); await page.waitForSelector('.welcome-register form'); // Kaydolmadan geçilmez
-    await page.tap('.welcome-link'); await page.waitForSelector('.backup-card'); await fits(page, 'h-22-yedek'); assert.equal(await page.locator('[data-cloud]:visible').count(), 0); await page.evaluate(() => PikapMobile.backupChosen('x')); assert.match(await page.locator('.backup-note').innerText(), /not a Pikap backup/i); await page.tap('.stats-close');
     await page.setViewportSize({ width: 740, height: 360 }); await fits(page, 'h-23-yatay'); await page.locator('.welcome-go').scrollIntoViewIfNeeded();
     await page.tap('.welcome-go'); await page.waitForSelector('.welcome-look'); await page.setViewportSize({ width: 320, height: 568 }); await fits(page, 'h-24-kucuk-ayar');
     await page.tap('.welcome-go'); await fits(page, 'h-25-kucuk-son');

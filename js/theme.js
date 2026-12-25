@@ -25,7 +25,7 @@
   }
   // Açılışta ne gösterilecek: kayıt, giriş, yarım kalan ayarlar ya da doğrudan ana sayfa ('')
   const account = read('account');
-  const start = !account ? 'register' : !account.remember && !sessionStorage.getItem('pikap-open') ? 'login' : read('welcome-step') ? 'setup' : '';
+  const start = !account ? 'register' : account.signedOut || !account.remember && !sessionStorage.getItem('pikap-open') ? 'login' : read('welcome-step') ? 'setup' : '';
   root.classList.toggle('welcoming', Boolean(start));
   apply();
   window.PikapTheme = Object.freeze({
