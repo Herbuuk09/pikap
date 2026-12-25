@@ -1,7 +1,7 @@
 'use strict';
 // Türkçe ve İngilizce arayüz: sözlük eksiksiz mi, her ekranda doğru dil mi görünüyor: node tests/diller.cjs
 const assert = require('node:assert/strict');
-const { menu } = require('./ortak.cjs');
+const { menu, account, closeAll } = require('./ortak.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
@@ -57,7 +57,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
       const wrong = texts.filter(text => text !== 'Türkçe' && text !== 'English' && !/^Deneme sesi|^DENEME/.test(text))
         .filter(text => language === 'en' ? words(text.replace(/Deneme sesi \d/g, '')).some(word => turkishWords.has(word)) || /[çğıöşüÇĞİÖŞÜ]/.test(text) || (text in dictionary && dictionary[text] !== text && !english.has(text)) : english.has(text) && !(text in dictionary));
       assert.deepEqual(wrong, [], `${language} / ${screen}`);
-      const overflow = await page.evaluate(() => [...document.querySelectorAll('.modal-card, .modal-card button, .mobile-nav button, .popover')].filter(node => node.getClientRects().length && (node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().right > innerWidth + 1)).map(node => node.className + ': ' + node.innerText.slice(0, 40)));
+      const overflow = await page.evaluate(() => [...document.querySelectorAll('.modal-card, .modal-card button, .account-card, .account-card button:not(.account-record), .mobile-nav button, .popover')].filter(node => node.getClientRects().length && (node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().right > innerWidth + 1)).map(node => node.className + ': ' + node.innerText.slice(0, 40)));
       assert.deepEqual(overflow, [], `${language} / ${screen}: taşan yazı`);
     }
     const back = () => page.evaluate(() => PikapMobile.back());
@@ -98,19 +98,19 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.locator('.group-grid .group-new').tap(); await check('yeni-liste');
     await page.fill('.group-modal-input', 'B'); await page.tap('.modal-btn-primary'); await check('bos-liste');
     await page.tap('#groupDelete'); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
-    await nav(0); await page.tap('#accountBtn'); await page.tap('.account-card .modal-btn-secondary'); await check('istatistik'); await back();
+    await nav(0); await account(page, 'stats'); await check('istatistik'); await closeAll(page);
     await nav(1); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await back(); await page.tap('.kind-podcast'); await check('podcast-yok'); await back(); await page.tap('.kind-song'); await check('tum-sarkilar'); await back(); await page.tap('.kind-book'); await check('tum-kitaplar'); await back(); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
     assert.equal(await page.locator('.track-row').count(), 1, 'aramada büyük/küçük ve ı/i farkı yok');
     await nav(0);
     await page.tap('.groups .group-tile:nth-child(2) > button:first-child'); await nav(0);
 
     await page.tap('#accountBtn'); await check('hesap');
-    await page.tap('.account-look'); await check('gorunum'); await back(); await page.tap('#accountBtn'); await page.tap('.account-signout'); await check('cikis'); await back(); await page.tap('#accountBtn'); await page.tap('.account-login'); await check('sifre-ve-giris'); await back(); await page.tap('#accountBtn'); await page.tap('.account-card .avatar'); await check('profil');
+    await page.tap('.account-look'); await check('gorunum'); await back(); await account(page, 'signout'); await check('cikis'); await back(); await account(page, 'login'); await check('sifre-ve-giris'); await back(); await page.tap('.account-record'); await page.tap('.account-name'); await check('profil'); await page.tap('.account-settings'); await check('ayarlar'); await back();
     await page.tap('.account-sound'); await check('ses-ayarlari'); await back();
-    await page.tap('#accountBtn'); await page.tap('.account-update'); await check('guncelleme'); await page.waitForTimeout(200); await check('guncel');
+    await account(page, 'update'); await check('guncelleme'); await page.waitForTimeout(200); await check('guncel');
     await page.evaluate(() => PikapMobile.updateChecked(null)); await check('denetlenemedi');
     await page.tap('.account-widget'); assert.equal(await page.evaluate(() => window.widgetAsked), true);
-    await page.tap('#accountBtn'); await page.tap('.account-backup'); await check('yedek');
+    await account(page, 'backup'); await check('yedek');
     await page.evaluate(() => { window.withoutOneDrive = true; }); await page.tap('[data-cloud="onedrive"]'); await page.waitForTimeout(350); await check('yedek-yok');
     await page.evaluate(() => { window.withoutOneDrive = false; }); await page.tap('[data-cloud="drive"]'); await page.waitForTimeout(100); await check('yedek-surer'); await page.waitForTimeout(300); await check('yedek-hazir');
     await page.evaluate(() => PikapMobile.backupState('failed', 'Yedek hazırlanamadı. Telefonda yeterli boş yer olduğundan emin ol.')); await check('yedek-hata');
@@ -126,15 +126,16 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.evaluate(() => PikapMobile.songs(JSON.parse(localStorage.getItem('pikap:mobile-library')))); await check('zaten-ekli'); await back();
 
     // Küçük ekranda da sığar
+    await closeAll(page);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.tap('#accountBtn'); await check('kucuk-hesap');
-    const card = await page.locator('.account-card').boundingBox();
-    assert.ok(card.y >= 0 && card.y + card.height <= 568, `hesap penceresi ekrana sığar: ${JSON.stringify(card)}`);
+    await page.locator('.account-signout').scrollIntoViewIfNeeded(); await check('kucuk-hesap-alt');
+    assert.equal(await page.evaluate(() => { const box = document.querySelector('.account-overlay'), end = document.querySelector('.account-signout').getBoundingClientRect(); return box.scrollWidth === box.clientWidth && end.top >= 0 && end.bottom <= innerHeight; }), true, 'hesap sayfası kaydırınca sonuna kadar görünür');
     await back(); await page.tap('.last-info b'); await page.tap('#eqBtn'); await check('kucuk-ekolayzer'); await back();
     await page.setViewportSize({ width: 390, height: 800 });
 
     // Dil değişince arayüz öteki dile geçer, listeler durur ve seçim hatırlanır
-    await page.tap('#playerClose'); await page.tap('#accountBtn');
+    await page.tap('#playerClose'); await account(page, 'settings');
     const other = language === 'tr' ? 'en' : 'tr';
     await Promise.all([page.waitForEvent('load'), page.tap(`[data-language="${other}"]`)]);
     await page.waitForSelector('.last-card');

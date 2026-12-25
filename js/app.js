@@ -1564,7 +1564,7 @@
     addSongs,
     setView,
     openStats: () => openStatsModal(),
-    summary: () => ({ trackCount: tracks.length, seconds: tracks.reduce((sum, track) => sum + track.totalListeningSeconds, 0) }),
+    summary: () => ({ trackCount: tracks.length, groupCount: playlists.length, since: Math.min(...tracks.map(track => track.dateAdded).filter(Boolean), ...playLog.slice(0, 1).map(entry => entry.ts), Date.now()), seconds: tracks.reduce((sum, track) => sum + track.totalListeningSeconds, 0) }),
     previous: () => prevBtn.click(),
     next: () => nextBtn.click(),
     seek: value => { if (Number.isFinite(audio.duration)) audio.currentTime = value; }

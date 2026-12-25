@@ -1,7 +1,7 @@
 'use strict';
 // Oynatıcı: kayan plak, yumuşak geçiş, şarkı görseli, uyku zamanlayıcısı: node tests/oynatici.cjs
 const assert = require('node:assert/strict');
-const { menu } = require('./ortak.cjs');
+const { menu, account, closeAll } = require('./ortak.cjs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -171,7 +171,7 @@ const port = 5298;
     assert.equal(await title(), second);
 
     // Yedekleme: OneDrive yoksa başka yol sunar; geri yükleyince beğeni, görsel ve ad geri gelir
-    const openBackup = async () => { await page.tap('#accountBtn'); await page.tap('.account-backup'); await page.waitForFunction(() => document.querySelector('.backup-note').textContent); };
+    const openBackup = async () => { await account(page, 'backup'); await page.waitForFunction(() => document.querySelector('.backup-note').textContent); };
     const note = text => page.waitForFunction(text => document.querySelector('.backup-note').textContent.includes(text), text);
     await page.tap('#playerClose');
     await openBackup();
@@ -195,7 +195,7 @@ const port = 5298;
     await page.tap('[data-cloud="drive"]');
     await page.waitForFunction(() => window.lastBackup.cloud === 'drive');
     await note('Yedek hazır. Google Drive');
-    await page.tap('.stats-close');
+    await closeAll(page);
     await showSongs(); await menu(page.locator('.track-row').last(), 'remove'); await page.tap('.modal-btn-primary');
     assert.equal(await page.locator('.track-row').count(), 2);
     await page.locator('.mobile-nav button').first().tap();

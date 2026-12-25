@@ -1,7 +1,7 @@
 'use strict';
 // Telefon arayüzünü Edge'de gerçek dokunma olaylarıyla dener: node tests/mobil.cjs
 const assert = require('node:assert/strict');
-const { menu } = require('./ortak.cjs');
+const { menu, account, closeAll } = require('./ortak.cjs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
@@ -30,7 +30,7 @@ const port = 5299;
     const isPlayingRow = index => page.waitForFunction(i => document.querySelectorAll('.track-row')[i].classList.contains('playing') && !document.getElementById('audio').paused, index);
     // Play Store sürümü güncelleme düğmesi göstermez, yalnızca sürümü yazar
     await page.goto(`http://localhost:${port}/uygulama.html?magaza`);
-    await page.tap('#accountBtn');
+    await account(page, 'settings');
     assert.equal(await page.locator('.account-update').isDisabled(), true);
     assert.equal((await page.locator('.account-update').innerText()).trim(), 'Yüklü sürüm: önizleme');
     await page.goto(`http://localhost:${port}/uygulama.html`);
@@ -88,14 +88,14 @@ const port = 5299;
     assert.equal(await page.locator('.last-info small').innerText(), 'Dinlemeye başla');
     assert.equal(await page.locator('.shelf:visible').count(), 0, 'henüz bir şey çalınmadı');
     await page.tap('#accountBtn');
-    await page.fill('.account-card input', '  irem <b> ');
+    await page.tap('.account-name'); await page.fill('.account-card input', '  irem <b> ');
     await shot('2-hesap');
-    await page.tap('.account-card .modal-btn-primary');
+    await page.tap('.account-card .modal-btn-primary'); assert.equal(await page.locator('.account-name').innerText(), 'irem <b>'); await closeAll(page);
     assert.match(await heading(), / irem <b>!$/);
     assert.equal(await page.locator('#accountBtn').innerText(), 'İ');
-    await page.tap('#accountBtn');
-    await page.tap('.account-update');
+    await account(page, 'update');
     await page.waitForFunction(() => /Uygulama güncel/.test(document.querySelector('.account-update').innerText));
+    assert.equal(await page.evaluate(() => PikapMobile.back()), true);
     assert.equal(await page.evaluate(() => PikapMobile.back()), true);
     assert.equal(await page.locator('.account-card').count(), 0);
     await showSongs(); await row(1).locator('.track-name').tap();
@@ -346,8 +346,8 @@ const port = 5299;
     assert.equal(await page.locator('.popover').count(), 0);
 
     await nav('Ana Sayfa');
-    await page.tap('#accountBtn'); await page.tap('.account-card .modal-btn-secondary'); await settle(); await shot('6-istatistik');
-    await page.evaluate(() => PikapMobile.back());
+    await account(page, 'stats'); await settle(); await shot('6-istatistik');
+    await closeAll(page);
     assert.equal(await page.locator('.modal-overlay').count(), 0);
 
     // Kaldırma onay ister; yeniden açılınca liste ve grup korunur

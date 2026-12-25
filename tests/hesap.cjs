@@ -1,9 +1,10 @@
 'use strict';
 // Karşılama, kayıt, giriş, şifre ve görünüm.
 const assert = require('node:assert/strict');
+const { account, closeAll } = require('./ortak.cjs');
 require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
   const stored = (page, key) => page.evaluate(key => JSON.parse(localStorage.getItem(`pikap:${key}`)), key);
-  const fits = async (page, name) => { await page.waitForTimeout(900); await page.shot(name); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.welcome, .welcome *, .modal-card, .modal-card *')].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline' && !node.closest('.welcome-disc, input') && !node.matches('.welcome-hero')).map(node => node.className)), [], `${name}: taşma`); };
+  const fits = async (page, name) => { await page.waitForTimeout(900); await page.shot(name); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.welcome, .welcome *, .modal-card, .modal-card *, .account-card, .account-card *')].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline' && !node.closest('.welcome-disc, .account-record, input') && !node.matches('.welcome-hero')).map(node => node.className)), [], `${name}: taşma`); };
   const message = (page, selector, text) => page.waitForFunction(([selector, text]) => [...document.querySelectorAll(selector)].some(node => node.textContent === text), [selector, text]);
   // Yeni sekme = uygulamanın baştan açılması; aynı sekmede yenileme oturumu korur.
   const restart = async page => { const context = page.context(), url = page.url(); await page.close(); const next = await context.newPage(); next.shot = file => process.env.PIKAP_SHOTS && next.screenshot({ path: require('node:path').join(process.env.PIKAP_SHOTS, `${file}.png`) }); next.setDefaultTimeout(6000); next.on('pageerror', error => errors.push(error.message)); await next.goto(url); return next; };
@@ -31,8 +32,8 @@ require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
     await page.tap('.remember'); assert.equal(await page.locator('.remember').getAttribute('aria-checked'), 'false');
     await page.evaluate(() => { const old = Element.prototype.animate; window.slides = 0; Element.prototype.animate = function (...args) { if (this.closest('.welcome')) window.slides++; return old.apply(this, args); }; });
     await page.tap('.welcome-go'); await page.waitForTimeout(330); await page.shot('h-3b-gecis'); await page.waitForSelector('.welcome-look'); assert.ok(await page.evaluate(() => window.slides) > 8, 'ekran animasyonla değişir');
-    const account = await stored(page, 'account');
-    assert.equal(account.remember, false); assert.ok(!JSON.stringify(await page.evaluate(() => ({ ...localStorage }))).includes('gizli'), 'şifre açık saklanmaz');
+    const saved = await stored(page, 'account');
+    assert.equal(saved.remember, false); assert.ok(!JSON.stringify(await page.evaluate(() => ({ ...localStorage }))).includes('gizli'), 'şifre açık saklanmaz');
     await fits(page, 'h-4-ayarla');
     // Renk hemen değişir ve kalır; dil değişince aynı adımda devam edilir
     await page.tap('[data-value="blue"]'); assert.equal(await page.locator('.welcome-go').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(95, 160, 184)');
@@ -62,26 +63,27 @@ require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
     // Şarkılar ve görünüm
     await page.evaluate(() => { document.querySelector('.nav-add').click(); }); await page.tap('.song-picker > .popover-item'); await page.tap('.song-picker .edit-save-btn'); await page.waitForSelector('.last-card:visible');
     await page.waitForFunction(() => !document.getElementById('persistNote').textContent);
-    await page.tap('#accountBtn'); await fits(page, 'h-10-hesap');
-    await page.tap('.account-card .avatar'); await page.tap('[data-picture=""]'); assert.equal(await page.locator('#accountBtn').innerText(), 'D');
-    await page.fill('.account-card input', 'x'); await page.tap('.account-card .modal-btn-primary'); assert.equal(await page.locator('.account-card .field-error').innerText(), 'Kullanıcı adı 2-20 karakter olmalı.');
+    await account(page); await fits(page, 'h-10-hesap'); assert.ok(await page.locator('.account-disc .has-photo').count()); assert.deepEqual((await page.locator('.account-stats span').allInnerTexts()).map(text => text.replace(/\s+/g, ' ')), ['3 parça', '0 dk dinledin', '0 liste']); assert.match(await page.locator('.account-since').innerText(), /^Başlangıç: \p{L}+ 20\d\d$/u);
+    await page.tap('.account-record'); await fits(page, 'h-10b-foto'); await page.tap('[data-picture=""]'); assert.equal(await page.locator('.account-disc .avatar').innerText(), 'D'); await page.tap('.account-record'); assert.equal(await page.locator('.picture-row').count(), 0); assert.equal(await page.locator('#accountBtn').innerText(), 'D');
+    await page.tap('.account-name'); assert.equal(await page.inputValue('.account-card input'), 'deniz k'); await page.fill('.account-card input', 'x'); await page.tap('.account-card .modal-btn-primary'); assert.equal(await page.locator('.account-card .field-error').innerText(), 'Kullanıcı adı 2-20 karakter olmalı.');
+    await fits(page, 'h-10c-ad'); await page.fill('.account-card input', 'deniz k'); await page.tap('.account-card .modal-btn-primary'); assert.equal(await page.locator('.account-name').innerText(), 'deniz k');
     await page.tap('.account-look'); await fits(page, 'h-11-gorunum'); const lists = page.locator('.home-top section').nth(1);
-    assert.ok(await lists.isVisible()); await page.tap('[data-section="lists"]'); assert.equal(await lists.isVisible(), false); await page.tap('.stats-close');
+    assert.notEqual(await lists.evaluate(node => getComputedStyle(node).display), 'none'); await page.tap('[data-section="lists"]'); assert.equal(await lists.isVisible(), false); assert.equal(await page.evaluate(() => PikapMobile.back()), true); assert.ok(await page.locator('.account-card').count(), 'geri tuşu Hesap sayfasına döner'); await account(page, 'settings'); await fits(page, 'h-11b-ayarlar'); await closeAll(page);
     await page.tap('.last-info b'); await page.waitForTimeout(400); await page.shot('h-12-oynatici'); await page.tap('#playerClose');
 
     // Yedekte şifre yok; geri yükleme bu telefonun girişini değiştirmez
-    await page.tap('#accountBtn'); await page.tap('.account-backup'); await page.tap('[data-cloud="drive"]'); await page.waitForFunction(() => window.lastBackup);
+    await account(page, 'backup'); await page.tap('[data-cloud="drive"]'); await page.waitForFunction(() => window.lastBackup);
     const backup = await page.evaluate(() => window.lastBackup.data);
-    assert.equal(JSON.parse(JSON.parse(backup).storage.account).password, null); assert.ok(!backup.includes(account.password.hash)); await page.waitForTimeout(400);
+    assert.equal(JSON.parse(JSON.parse(backup).storage.account).password, null); assert.ok(!backup.includes(saved.password.hash)); await page.waitForTimeout(400);
     await page.tap('.backup-actions .modal-btn-secondary'); await Promise.all([page.waitForEvent('load'), page.locator('.modal-btn-primary', { hasText: 'Geri yükle' }).tap()]);
-    assert.deepEqual(await stored(page, 'account'), account);
+    assert.deepEqual(await stored(page, 'account'), saved);
 
     // Şifre değiştirme ve unutma
-    await page.tap('#accountBtn'); await page.tap('.account-login'); await fits(page, 'h-13-sifre');
+    await account(page, 'login'); await fits(page, 'h-13-sifre');
     const fields = page.locator('.login-card .field input');
     await fields.nth(1).fill('yeni1'); await page.tap('.login-card .welcome-go'); await message(page, '.login-card .field-error', 'Şifreni yaz.');
-    await fields.first().fill('gizli-şifre'); await page.tap('.login-card .welcome-go'); await page.waitForSelector('.login-card', { state: 'detached' });
-    assert.notEqual((await stored(page, 'account')).password.hash, account.password.hash);
+    await fields.first().fill('gizli-şifre'); await page.tap('.login-card .welcome-go'); await page.waitForSelector('.login-card', { state: 'detached' }); await closeAll(page);
+    assert.notEqual((await stored(page, 'account')).password.hash, saved.password.hash);
     page = await restart(page); await page.waitForSelector('.welcome-login'); await page.fill('.field input', 'yeni1'); await page.tap('.welcome-go'); await page.waitForSelector('.welcome', { state: 'detached' });
     page = await restart(page); await page.evaluate(() => { window.testOwner = 'missing'; }); await page.tap('.welcome-link'); await page.waitForSelector('.toast'); await fits(page, 'h-14-kilit-yok');
     await page.evaluate(() => { window.testOwner = 'no'; }); await page.tap('.welcome-link'); await page.waitForTimeout(200); assert.ok(await page.locator('.welcome-login').count());
@@ -94,14 +96,14 @@ require('./ortak.cjs')(5297, 'Hesap kontrolleri', async ({ open, errors }) => {
     // Çıkış: hatırla açık olsa da giriş ekranı gelir, uygulama kapanıp açılınca da; şarkılar ve ayarlar kalır
     const kept = () => page.evaluate(() => ['mobile-library', 'playlists', 'look', 'profile'].map(key => localStorage.getItem(`pikap:${key}`)));
     const before = await kept();
-    await page.tap('#accountBtn'); await page.tap('.account-signout'); await fits(page, 'h-15-cikis'); await page.tap('.signout-card .modal-btn-secondary'); assert.equal(await page.locator('.modal-overlay').count(), 0);
-    await page.tap('#accountBtn'); await page.tap('.account-signout'); await Promise.all([page.waitForEvent('load'), page.tap('.signout-card .modal-btn-primary')]); await page.waitForSelector('.welcome-login');
+    await account(page, 'signout'); await fits(page, 'h-15-cikis'); await page.tap('.signout-card .modal-btn-secondary'); assert.equal(await page.locator('.modal-overlay').count(), 1);
+    await account(page, 'signout'); await Promise.all([page.waitForEvent('load'), page.tap('.signout-card .modal-btn-primary')]); await page.waitForSelector('.welcome-login');
     page = await restart(page); await page.waitForSelector('.welcome-login'); assert.equal(await page.evaluate(() => PikapMobile.back()), false); assert.equal(await page.locator('.remember').getAttribute('aria-checked'), 'true');
     await page.tap('.welcome-go'); await page.waitForSelector('.welcome', { state: 'detached' }); assert.deepEqual(await kept(), before);
     page = await restart(page); await page.waitForTimeout(400); assert.equal(await page.locator('.welcome').count(), 0);
     // Şifreli hesapta çıkınca şifre sorulur
-    await page.tap('#accountBtn'); await page.tap('.account-login'); await page.fill('.login-card .field input', 'son-1'); await page.tap('.login-card .welcome-go'); await page.waitForSelector('.login-card', { state: 'detached' });
-    await page.tap('#accountBtn'); await page.tap('.account-signout'); await Promise.all([page.waitForEvent('load'), page.tap('.signout-card .modal-btn-primary')]); await page.waitForSelector('.welcome-login');
+    await account(page, 'login'); await page.fill('.login-card .field input', 'son-1'); await page.tap('.login-card .welcome-go'); await page.waitForSelector('.login-card', { state: 'detached' }); await closeAll(page);
+    await account(page, 'signout'); await Promise.all([page.waitForEvent('load'), page.tap('.signout-card .modal-btn-primary')]); await page.waitForSelector('.welcome-login');
     await page.tap('.welcome-go'); await message(page, '.field-error', 'Şifreni yaz.'); await page.fill('.field input', 'son-1'); await page.tap('.welcome-go'); await page.waitForSelector('.welcome', { state: 'detached' });
   }
 

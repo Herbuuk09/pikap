@@ -4,7 +4,7 @@ Telefondaki şarkıları çalan, gruplama ve dinleme istatistikleri sunan küç�
 
 ## İndirme ve güncelleme
 
-[**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Yeni sürüm çıkınca uygulama açılışta sorar, indirir ve Android'in kurulum penceresini açar; şarkılar ve ayarlar kalır. Elle bakmak için sağ üstteki **Hesap > Güncellemeleri denetle**.
+[**Pikap.apk dosyasını indir**](https://github.com/Herbuuk09/pikap/releases/latest/download/Pikap.apk) ve telefonda açıp kurun. Yeni sürüm çıkınca uygulama açılışta sorar, indirir ve Android'in kurulum penceresini açar; şarkılar ve ayarlar kalır. Elle bakmak için sağ üstteki **Hesap > Ayarlar > Güncellemeleri denetle**.
 
 ## Bilgisayarda çalıştırma
 

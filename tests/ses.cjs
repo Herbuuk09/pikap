@@ -1,6 +1,7 @@
 'use strict';
 // Kesintisiz geçiş, ses eşitleme ve ekolayzer: node tests/ses.cjs
 const assert = require('node:assert/strict');
+const { account, closeAll } = require('./ortak.cjs');
 require('./ortak.cjs')(5297, 'Ses kontrolleri', async ({ open, errors }) => {
   const init = () => {
     window.testLevels = { 'Deneme sesi 2.wav': -10 };
@@ -96,7 +97,7 @@ require('./ortak.cjs')(5297, 'Ses kontrolleri', async ({ open, errors }) => {
   await time(1); await page.tap('#repeatBtn');
 
   // Ayarlar: kapatılınca eşitleme hemen, geçiş sonraki parçada bırakılır
-  await page.tap('#playerClose'); await page.tap('#accountBtn'); await page.tap('.account-sound');
+  await page.tap('#playerClose'); await account(page, 'sound');
   await page.waitForTimeout(300); await page.shot('s-1-ses-ayarlari');
   await page.tap('.set-normalize');
   await until(() => document.getElementById('audio').volume === 1);

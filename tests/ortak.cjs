@@ -44,6 +44,15 @@ module.exports = async function run(port, name, test) {
   }
 };
 
+// Hesap sayfasını (kapalıysa) açar ve içindekine dokunur: look, sound, backup, settings, stats, signout ya da Ayarlar'daki login, widget, update
+module.exports.account = async (page, item) => {
+  if (!await page.locator('.account-card').count()) await page.tap('#accountBtn');
+  if (['login', 'widget', 'update'].includes(item) && !await page.locator('.settings-card').count()) await page.tap('.account-settings');
+  if (item) await page.tap(`.account-${item}`);
+};
+// Açık bütün pencereleri geri tuşuyla kapatır.
+module.exports.closeAll = async page => { while (await page.locator('.modal-overlay').count()) await page.evaluate(() => PikapMobile.back()); };
+
 // Listedeki parçaya uzun basar ve açılan menüden seçer: edit, add, select, remove
 module.exports.menu = async (row, item) => {
   const name = row.locator('.track-name'), page = row.page();

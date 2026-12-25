@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { menu } = require('./ortak.cjs');
+const { menu, account, closeAll } = require('./ortak.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -171,7 +171,7 @@ require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
   await page.setViewportSize({ width: 390, height: 800 });
 
   // Yedeğe girer, yeniden açılınca durur
-  await page.tap('#playerClose'); await page.tap('#accountBtn'); await page.tap('.account-backup'); await page.tap('[data-cloud="drive"]');
+  await page.tap('#playerClose'); await account(page, 'backup'); await page.tap('[data-cloud="drive"]');
   await page.waitForFunction(() => window.lastBackup);
   const backup = JSON.parse(await page.evaluate(() => window.lastBackup.data)).lyrics;
   assert.equal(Object.values(backup).filter(Boolean).length, 2);

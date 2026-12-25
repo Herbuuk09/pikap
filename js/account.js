@@ -1,4 +1,4 @@
-// Selamlama, profil ve hesap penceresi. Ad ve fotoğraf yalnızca bu telefonda saklanır, internete gönderilmez.
+// Selamlama, profil ve hesap sayfası. Ad ve fotoğraf yalnızca bu telefonda saklanır, internete gönderilmez.
 // Güncelleme düğmesi GitHub'daki son sürüme baktırır.
 (() => {
   'use strict';
@@ -67,71 +67,104 @@
     const minutes = Math.floor(seconds / 60);
     return minutes < 60 ? T`${minutes} dk` : T`${Math.floor(minutes / 60)} sa ${minutes % 60} dk`;
   }
+  const svg = path => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const one = (count, word) => PikapText.language === 'en' && count === 1 ? word : '';
+  const tile = (name, title, note, path) => `<button type="button" class="account-tile account-${name}">${svg(path)}<b>${title}</b><small>${note}</small></button>`;
+
+  // Hesap sayfası: ortasında kullanıcının fotoğrafı olan dönen plak, dinleme özeti ve dört kutu. Kutuların pencereleri sayfanın üstünde açılır.
   function open() {
-    const { trackCount, seconds } = window.PikapPlayer.summary();
+    if (document.querySelector('.account-card')) return;
+    const { trackCount, groupCount, seconds, since } = window.PikapPlayer.summary();
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay account-overlay';
+    overlay.innerHTML = `<div class="account-card" role="dialog" aria-label="${T`Hesap`}">
+      <div class="stats-head"><h2>${T`Hesap`}</h2><button type="button" class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
+      <button type="button" class="account-record" aria-label="${T`Profil fotoğrafı`}" aria-expanded="false"><span class="account-disc"><span class="avatar"></span></span><i>${svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')}</i></button>
+      <div class="account-pictures"></div>
+      <button type="button" class="account-name" aria-label="${T`Kullanıcı adını değiştir`}"><b></b>${svg('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>')}</button>
+      <form class="account-rename" hidden><input class="group-modal-input" type="text" aria-label="${T`Kullanıcı adı`}" placeholder="${T`Kullanıcı adı`}" autocomplete="off"><button class="modal-btn modal-btn-primary">${T`Kaydet`}</button><p class="field-error" role="alert"></p></form>
+      <p class="account-since"></p>
+      <button type="button" class="account-stats"><span><b>${trackCount}</b>${one(trackCount, 'song') || T`parça`}</span><span><b>${duration(seconds)}</b>${T`dinledin`}</span><span><b>${groupCount}</b>${one(groupCount, 'playlist') || T`liste`}</span><em>${T`İstatistikler`}</em></button>
+      <div class="account-tiles">
+        ${tile('look', T`Görünüm`, T`Renk, pikap gövdesi`, '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1 1.5-2-.7-1.5.2-3 2-3H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><path d="M7.5 12h.01M9.5 8h.01M14.5 8h.01"/>')}
+        ${tile('sound', T`Ses`, T`Ekolayzer, geçiş, sözler`, '<path d="M6 4v7M6 15v5M12 4v3M12 11v9M18 4v9M18 17v3"/><circle cx="6" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="18" cy="15" r="2"/>')}
+        ${tile('backup', T`Yedekleme`, T`OneDrive, Google Drive`, '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5 4.8 4.8 0 0 1 17.5 18"/><path d="M12 20v-8M9 14.500l3-3 3 3"/>')}
+        ${tile('settings', T`Ayarlar`, T`Şifre, dil, güncelleme`, '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>')}
+      </div>
+      <button type="button" class="account-signout">${T`Hesaptan çık`}</button>
+    </div>`;
+    const part = selector => overlay.querySelector(selector);
+    const close = () => overlay.remove();
+    const avatar = part('.avatar'), record = part('.account-record'), rename = part('.account-rename'), input = part('input'), title = part('.account-name');
+    const show = () => { fillAvatar(avatar); title.querySelector('b').textContent = name || T`Adını yaz`; };
+    show();
+    part('.stats-close').onclick = close;
+    record.onclick = () => {
+      const box = part('.account-pictures'), opened = !box.firstChild;
+      box.replaceChildren(...(opened ? [pictures(show)] : []));
+      record.setAttribute('aria-expanded', String(opened));
+    };
+    const editName = on => { rename.hidden = !on; title.hidden = on; part('.field-error').textContent = ''; };
+    title.onclick = () => { editName(true); input.value = name; input.focus(); };
+    rename.onsubmit = event => {
+      event.preventDefault();
+      const error = window.PikapWelcome.nameError(input.value);
+      part('.field-error').textContent = error;
+      if (error) { input.focus(); return; }
+      set({ name: input.value.trim().replace(/\s+/g, ' ') });
+      show();
+      editName(false);
+    };
+    part('.account-since').textContent = since ? T`Başlangıç: ${new Date(since).toLocaleDateString(PikapText.language, { month: 'long', year: 'numeric' })}` : '';
+    part('.account-stats').onclick = () => window.PikapPlayer.openStats();
+    part('.account-look').onclick = () => window.PikapWelcome.openLook();
+    part('.account-sound').onclick = () => window.PikapPlayback.open();
+    part('.account-backup').onclick = () => window.PikapBackup.open();
+    part('.account-settings').onclick = () => openSettings(close);
+    part('.account-signout').onclick = () => window.PikapWelcome.signOut();
+    document.body.append(overlay);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) overlay.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+
+  function openSettings(closePage) {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
-    overlay.innerHTML = `<form class="modal-card account-card" role="dialog" aria-label="${T`Hesap`}">
-      <div class="stats-head"><h2>${T`Hesap`}</h2><button type="button" class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
-      <button type="button" class="avatar" aria-label="${T`Profil fotoğrafı`}"></button>
-      <input class="group-modal-input" type="text" placeholder="${T`Kullanıcı adı`}" aria-label="${T`Kullanıcı adı`}" autocomplete="off"><p class="field-error" role="alert"></p>
-      <div class="account-stats"><div><b>${trackCount}</b><span>${T`parça`}</span></div><div><b>${duration(seconds)}</b><span>${T`dinledin`}</span></div></div>
-      <div class="modal-actions"><button type="button" class="modal-btn modal-btn-secondary">${T`İstatistikler`}</button><button class="modal-btn modal-btn-primary">${T`Kaydet`}</button></div>
-      <button type="button" class="account-look">${T`Görünüm`}<span>${T`Renk, pikap gövdesi, ana sayfa`}</span></button>
+    overlay.innerHTML = `<div class="modal-card settings-card" role="dialog" aria-label="${T`Ayarlar`}">
+      <div class="stats-head"><h2>${T`Ayarlar`}</h2><button type="button" class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
       <button type="button" class="account-login">${T`Şifre ve giriş`}<span>${T`Şifre, Beni hatırla`}</span></button>
-      <button type="button" class="account-sound">${T`Ses ayarları`}<span>${T`Ekolayzer, ses eşitleme, geçiş`}</span></button>
       <div class="account-language"><span>${T`Dil`}</span><div class="language-chips" role="group" aria-label="${T`Dil`}"><button type="button" class="range-chip" data-language="tr">Türkçe</button><button type="button" class="range-chip" data-language="en">English</button></div></div>
       <button type="button" class="account-widget">${T`Ana ekrana widget ekle`}<span>${T`Çalan parça ve düğmeler`}</span></button>
-      <button type="button" class="account-backup">${T`Yedekleme`}<span>${T`OneDrive veya Google Drive`}</span></button>
       <button type="button" class="account-update">${T`Güncellemeleri denetle`}<span></span></button>
-      <button type="button" class="account-signout">${T`Hesaptan çık`}</button>
-    </form>`;
+    </div>`;
     const close = () => overlay.remove();
-    const input = overlay.querySelector('input');
-    input.value = name;
-    const avatar = overlay.querySelector('.avatar');
-    fillAvatar(avatar);
-    avatar.onclick = () => { const row = overlay.querySelector('.picture-row'); if (row) row.remove(); else avatar.after(pictures(() => fillAvatar(avatar))); };
-    overlay.querySelector('.account-look').onclick = () => { close(); window.PikapWelcome.openLook(); };
-    overlay.querySelector('.account-login').onclick = () => { close(); window.PikapWelcome.openLogin(); };
     overlay.onclick = event => { if (event.target === overlay) close(); };
     overlay.querySelector('.stats-close').onclick = close;
-    overlay.querySelector('.account-sound').onclick = () => { close(); window.PikapPlayback.open(); };
+    overlay.querySelector('.account-login').onclick = () => { close(); window.PikapWelcome.openLogin(); };
     overlay.querySelectorAll('[data-language]').forEach(button => {
       const active = button.dataset.language === PikapText.language;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
       button.onclick = () => PikapText.setLanguage(button.dataset.language);
     });
-    overlay.querySelector('.account-signout').onclick = () => { close(); window.PikapWelcome.signOut(); };
     const widget = overlay.querySelector('.account-widget');
     widget.hidden = !window.PikapNative.canAddWidget();
-    widget.onclick = () => { close(); window.PikapNative.addWidget(); };
-    overlay.querySelector('.account-backup').onclick = () => { close(); window.PikapBackup.open(); };
-    overlay.querySelector('.modal-btn-secondary').onclick = () => { close(); window.PikapPlayer.openStats(); };
+    widget.onclick = () => { close(); closePage(); window.PikapNative.addWidget(); };
+    const update = overlay.querySelector('.account-update');
     if (!window.PikapNative.selfUpdates()) { // Play Store sürümü: yalnızca sürüm yazar.
-      const button = overlay.querySelector('.account-update');
-      button.disabled = true;
-      button.replaceChildren(document.createElement('span'));
+      update.disabled = true;
+      update.replaceChildren(document.createElement('span'));
     }
-    overlay.querySelector('.account-update span').textContent = T`Yüklü sürüm: ${window.PikapNative.version()}`;
-    overlay.querySelector('.account-update').onclick = () => {
-      overlay.querySelector('.account-update span').textContent = T`Kontrol ediliyor…`;
+    const note = update.querySelector('span');
+    note.textContent = T`Yüklü sürüm: ${window.PikapNative.version()}`;
+    update.onclick = () => {
+      note.textContent = T`Kontrol ediliyor…`;
       window.PikapNative.checkForUpdate();
     };
-    overlay.querySelector('form').onsubmit = event => {
-      event.preventDefault();
-      const error = window.PikapWelcome.nameError(input.value);
-      overlay.querySelector('.field-error').textContent = error;
-      if (error) { input.focus(); return; }
-      set({ name: input.value.trim().replace(/\s+/g, ' ') });
-      close();
-    };
-    document.body.appendChild(overlay);
+    document.body.append(overlay);
   }
 
   function updateChecked(current) {
-    if (current === false) document.querySelector('.account-card')?.parentElement.remove(); // Güncelleme sorusu açılır.
+    if (current === false) document.querySelector('.settings-card')?.parentElement.remove(); // Güncelleme sorusu açılır.
     const note = document.querySelector('.account-update span');
     if (note) note.textContent = current ? T`Uygulama güncel: ${window.PikapNative.version()}` : T`Kontrol edilemedi. İnternet bağlantını kontrol et.`;
   }
