@@ -56,6 +56,7 @@ public class PlayerService extends Service {
         position = newPosition;
         duration = newDuration;
         updatedAt = SystemClock.elapsedRealtime();
+        Widget.track(context, title, artist, playing);
         if (instance != null) instance.refresh();
         else if (nowPlaying) {
             try {
@@ -64,6 +65,11 @@ public class PlayerService extends Service {
                 android.util.Log.w("Pikap", "Arka plan servisi başlatılamadı", error);
             }
         }
+    }
+
+    /** Dil değişince düğme adlarını yeniler. */
+    static void languageChanged() {
+        if (instance != null) instance.refresh();
     }
 
     /** Bildirimde görünen kapak; sayfa çizer. */
@@ -75,7 +81,7 @@ public class PlayerService extends Service {
     @Override
     public void onCreate() {
         instance = this;
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL, "Oynatıcı", NotificationManager.IMPORTANCE_LOW));
+        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL, Words.of(this, "Oynatıcı", "Player"), NotificationManager.IMPORTANCE_LOW));
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Pikap:player");
         wake.setReferenceCounted(false);
         session = new MediaSession(this, "Pikap");
@@ -138,9 +144,9 @@ public class PlayerService extends Service {
             .setOngoing(playing)
             .setShowWhen(false)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
-        if (canNavigate) builder.addAction(action("previous", "Önceki", R.drawable.previous));
-        builder.addAction(action("toggle", playing ? "Duraklat" : "Çal", playing ? R.drawable.pause : R.drawable.play));
-        if (canNavigate) builder.addAction(action("next", "Sonraki", R.drawable.next));
+        if (canNavigate) builder.addAction(action("previous", Words.of(this, "Önceki", "Previous"), R.drawable.previous));
+        builder.addAction(action("toggle", playing ? Words.of(this, "Duraklat", "Pause") : Words.of(this, "Çal", "Play"), playing ? R.drawable.pause : R.drawable.play));
+        if (canNavigate) builder.addAction(action("next", Words.of(this, "Sonraki", "Next"), R.drawable.next));
         style.setShowActionsInCompactView(canNavigate ? new int[] { 0, 1, 2 } : new int[] { 0 });
         return builder.setStyle(style).build();
     }

@@ -13,7 +13,7 @@ window.PikapNative = {
   copySong: (id, path) => { setTimeout(() => window.PikapMobile.copied(id, path), 60); },
   removeSong: () => true,
   openSettings() {},
-  version: () => 'önizleme',
+  version: () => window.PikapText.language === 'tr' ? 'önizleme' : 'preview',
   selfUpdates: () => !location.search.includes('magaza'),
   checkForUpdate: () => setTimeout(() => window.PikapMobile.updateChecked(true), 300),
   startUpdate() {
@@ -34,6 +34,10 @@ window.PikapNative = {
   shareBackup: () => window.PikapMobile.backupState('sent', ''),
   chooseBackup: () => window.PikapMobile.backupChosen(window.lastBackup?.data || ''),
   restoreSongs: () => setTimeout(() => window.PikapMobile.backupRestored({}), 60),
+  language: code => { window.nativeLanguage = code; },
+  canAddWidget: () => true,
+  addWidget() { window.widgetAsked = true; },
+  measure: (id, path) => { (window.measuredPaths ||= []).push(path); setTimeout(() => window.PikapMobile.measured(id, window.testLevels?.[decodeURIComponent(path.split('/').pop())] ?? null), 20); },
   cover: picture => { window.lastNativeCover = picture; },
   state: (...state) => { window.lastNativeState = state; }
 };

@@ -46,3 +46,7 @@ Derleme için JDK ile `C:\Android\Sdk` veya `ANDROID_HOME` altında `build-tools
 ## Yedekleme
 
 Hesap > Yedekleme listeleri, beğenileri, görselleri, istatistikleri ve istenirse şarkıları tek zip dosyasında toplar; yüklemeyi telefondaki OneDrive ya da Google Drive uygulaması yapar. Pikap'ın bu hesaplara erişimi yoktur.
+
+## Dil
+
+Arayüz Türkçe ve İngilizcedir. Yazılar kodda T`…` içinde Türkçe durur, İngilizceleri `js/i18n.js` sözlüğündedir. `node tests/diller.cjs` eksik çeviriyi yakalar ve ekranları iki dilde gezer.

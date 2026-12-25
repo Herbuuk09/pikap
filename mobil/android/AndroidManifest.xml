@@ -34,6 +34,13 @@
         <!-- /github -->
         <!-- Yedeği OneDrive veya Google Drive'a verir; dışarıdan yalnızca izin verilen dosya okunur. -->
         <provider android:name=".BackupProvider" android:authorities="com.pikap.player.yedek" android:exported="false" android:grantUriPermissions="true" />
+        <activity android:name=".WidgetActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" />
+        <receiver android:name=".Widget" android:exported="false" android:label="Pikap">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
+        </receiver>
         <service
             android:name=".PlayerService"
             android:exported="false"

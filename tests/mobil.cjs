@@ -13,7 +13,7 @@ const port = 5299;
   try {
     await new Promise((resolve, reject) => { server.stdout.once('data', resolve); server.once('exit', reject); });
     browser = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-    const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const context = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     // Üç sabit deneme sesi: kullanıcının müzik klasöründen bağımsız çalışır.
     const page = await context.newPage();
     page.setDefaultTimeout(6000);

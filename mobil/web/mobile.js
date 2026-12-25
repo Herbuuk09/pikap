@@ -115,7 +115,7 @@
     const card = el('div', 'modal-card stats-card song-picker');
     const head = el('div', 'stats-head');
     const close = el('button', 'stats-close', '✕');
-    close.setAttribute('aria-label', 'Kapat');
+    close.setAttribute('aria-label', T`Kapat`);
     close.onclick = () => overlay.remove();
     overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
     head.append(el('h2', '', title), close);
@@ -127,16 +127,16 @@
 
   function showSongs(songs) {
     if (!songs) {
-      const { overlay, card } = openSheet('Müzik izni gerekli');
-      const settings = el('button', 'edit-save-btn', 'Ayarları aç');
+      const { overlay, card } = openSheet(T`Müzik izni gerekli`);
+      const settings = el('button', 'edit-save-btn', T`Ayarları aç`);
       settings.onclick = () => { overlay.remove(); native.openSettings(); };
-      card.append(el('p', 'modal-message', 'Pikap klasöründeki şarkıları çalmak için müzik ve ses iznini verin.'), settings);
+      card.append(el('p', 'modal-message', T`Pikap klasöründeki şarkıları çalmak için müzik ve ses iznini verin.`), settings);
       return;
     }
     if (!songs.length) return;
     const known = new Set(catalog.map(keyOf)), paths = new Set(catalog.map(song => song.path));
     const chosen = songs.filter(song => !paths.has(song.path) && !known.has(keyOf(song)) && known.add(keyOf(song)));
-    if (!chosen.length) { openSheet('Zaten ekli').card.append(el('p', 'modal-message', 'Seçtiğin şarkılar listede var.')); return; }
+    if (!chosen.length) { openSheet(T`Zaten ekli`).card.append(el('p', 'modal-message', T`Seçtiğin şarkılar listede var.`)); return; }
     ui.go('home');
     window.PikapPlayer.addSongs(chosen.map(withTags));
   }
@@ -146,9 +146,9 @@
   function openUpdate(version) {
     updateCard?.remove();
     const overlay = updateCard = el('div', 'modal-overlay'), card = el('div', 'modal-card update-card');
-    const later = el('button', 'modal-btn modal-btn-secondary', 'Daha sonra'), start = el('button', 'modal-btn modal-btn-primary', 'Güncelle');
-    const browser = el('button', 'update-browser', 'Tarayıcıda indir'), bar = el('div', 'last-bar'), actions = el('div', 'modal-actions');
-    const message = el('p', 'modal-message', `Pikap ${version} çıktı. Güncellemek ister misin? Şarkıların ve listelerin kalır.`);
+    const later = el('button', 'modal-btn modal-btn-secondary', T`Daha sonra`), start = el('button', 'modal-btn modal-btn-primary', T`Güncelle`);
+    const browser = el('button', 'update-browser', T`Tarayıcıda indir`), bar = el('div', 'last-bar'), actions = el('div', 'modal-actions');
+    const message = el('p', 'modal-message', T`Pikap ${version} çıktı. Güncellemek ister misin? Şarkıların ve listelerin kalır.`);
     message.setAttribute('role', 'status');
     bar.append(el('i'));
     bar.hidden = browser.hidden = true;
@@ -157,7 +157,7 @@
     start.onclick = () => { updateState('progress', '0'); native.startUpdate(); };
     browser.onclick = () => { overlay.remove(); native.openUpdate(); };
     actions.append(later, start);
-    card.append(el('h2', 'group-modal-title', 'Yeni sürüm var'), message, bar, actions, browser);
+    card.append(el('h2', 'group-modal-title', T`Yeni sürüm var`), message, bar, actions, browser);
     overlay.append(card);
     document.body.append(overlay);
   }
@@ -166,15 +166,15 @@
     const part = selector => updateCard.querySelector(selector);
     const start = part('.modal-btn-primary');
     part('.modal-message').textContent = {
-      progress: `İndiriliyor… %${detail}`,
-      permission: 'Açılan ekranda Pikap için “Bu kaynaktan izin ver”i aç, sonra geri dön. Bu yalnızca bir kez gerekir.',
-      confirm: 'İndi. Açılan pencerede Güncelle\'ye dokun.',
-      failed: detail
+      progress: T`İndiriliyor… %${detail}`,
+      permission: T`Açılan ekranda Pikap için “Bu kaynaktan izin ver”i aç, sonra geri dön. Bu yalnızca bir kez gerekir.`,
+      confirm: T`İndi. Açılan pencerede Güncelle'ye dokun.`,
+      failed: state === 'failed' && T(detail)
     }[state];
     part('.last-bar').hidden = state !== 'progress';
     if (state === 'progress') part('.last-bar i').style.width = `${detail}%`;
     start.disabled = state === 'progress';
-    start.textContent = state === 'progress' ? 'İndiriliyor' : state === 'failed' ? 'Tekrar dene' : 'Güncelle';
+    start.textContent = state === 'progress' ? T`İndiriliyor` : state === 'failed' ? T`Tekrar dene` : T`Güncelle`;
     part('.update-browser').hidden = state !== 'failed';
   }
 
@@ -235,12 +235,12 @@
     const play = el('button', 'now-play');
     bar.append(info, play);
     const VIEWS = {
-      home: ['Ana Sayfa', 'M12 3.2 3 10.6V20a1 1 0 0 0 1 1h5.5v-6.5h5V21H20a1 1 0 0 0 1-1v-9.4z'],
-      search: ['Ara', 'M10.5 3a7.5 7.5 0 1 0 4.6 13.4l4.5 4.5 1.4-1.4-4.5-4.5A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z'],
-      library: ['Kitaplığın', 'M4 4h2v16H4zm4 0h2v16H8zm5.2.6 1.9-.6 5 15.2-1.9.6z']
+      home: [T`Ana Sayfa`, 'M12 3.2 3 10.6V20a1 1 0 0 0 1 1h5.5v-6.5h5V21H20a1 1 0 0 0 1-1v-9.4z'],
+      search: [T`Ara`, 'M10.5 3a7.5 7.5 0 1 0 4.6 13.4l4.5 4.5 1.4-1.4-4.5-4.5A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z'],
+      library: [T`Kitaplığın`, 'M4 4h2v16H4zm4 0h2v16H8zm5.2.6 1.9-.6 5 15.2-1.9.6z']
     };
     const nav = el('nav', 'mobile-nav');
-    nav.setAttribute('aria-label', 'Sayfalar');
+    nav.setAttribute('aria-label', T`Sayfalar`);
     function navButton(label, path, action) {
       const button = el('button');
       const mark = el('span', 'nav-icon');
@@ -251,7 +251,7 @@
       return button;
     }
     const buttons = Object.entries(VIEWS).map(([name, [label, path]]) => [name, navButton(label, path, () => go(name))]);
-    const add = navButton('Ekle', 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z', () => {
+    const add = navButton(T`Ekle`, 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z', () => {
       window.PikapBurst(add.querySelector('.nav-icon'));
       setTimeout(() => native.requestSongs(), 180); // Baloncuk pencerenin altında kalmadan görünsün.
     });
@@ -302,7 +302,7 @@
         if (playing === now) return;
         playing = now;
         play.innerHTML = icon(now ? PAUSE : PLAY);
-        play.setAttribute('aria-label', now ? 'Duraklat' : 'Çal');
+        play.setAttribute('aria-label', now ? T`Duraklat` : T`Çal`);
       }
     };
   }
@@ -317,6 +317,8 @@
       copies.delete(id);
       if (path) resolve(path); else reject(new Error('Şarkı kopyalanamadı.'));
     },
+    measured: (id, level) => window.PikapPlayback.measured(id, level),
+    startPlaying: () => window.PikapPlayer.resume(),
     backupState: (state, detail) => window.PikapBackup.state(state, detail),
     backupChosen: text => window.PikapBackup.choose(text),
     backupRestoring: count => window.PikapBackup.restoring(count),

@@ -1,0 +1,41 @@
+'use strict';
+// Önizleme sunucusunu ve telefon boyutunda bir tarayıcıyı açar; test bitince kapatır.
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+
+module.exports = async function run(port, name, test) {
+  const server = spawn(process.execPath, [path.join(__dirname, '../mobil/onizleme.cjs'), '--sessiz'], { env: { ...process.env, PIKAP_PORT: port } });
+  const errors = [];
+  let browser;
+  try {
+    await new Promise((resolve, reject) => { server.stdout.once('data', resolve); server.once('exit', reject); });
+    browser = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+    async function open({ locale = 'tr-TR', width = 390, height = 800, init, arg, query = '' } = {}) {
+      const context = await browser.newContext({ viewport: { width, height }, locale, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      if (init) await context.addInitScript(init, arg);
+      const page = await context.newPage();
+      page.setDefaultTimeout(6000);
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('console', message => { if (['error', 'warning'].includes(message.type()) && !message.text().includes('404')) errors.push(message.text()); });
+      page.shot = file => process.env.PIKAP_SHOTS && page.screenshot({ path: path.join(process.env.PIKAP_SHOTS, `${file}.png`) });
+      page.addSongs = async () => {
+        await page.locator('.nav-add').tap();
+        await page.tap('.song-picker > .popover-item');
+        await page.tap('.song-picker .edit-save-btn');
+        await page.waitForFunction(() => document.querySelectorAll('.track-row').length >= 3 && !document.getElementById('persistNote').textContent);
+      };
+      await page.goto(`http://localhost:${port}/uygulama.html${query}`);
+      return page;
+    }
+    await test({ open, errors });
+    console.log(`${name} geçti.`);
+  } catch (error) {
+    console.error('Sayfa hataları:', errors);
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await browser?.close();
+    server.kill();
+  }
+};

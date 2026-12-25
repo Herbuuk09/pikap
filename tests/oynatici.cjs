@@ -13,7 +13,7 @@ const port = 5298;
   try {
     await new Promise((resolve, reject) => { server.stdout.once('data', resolve); server.once('exit', reject); });
     browser = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-    const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const context = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     await context.addInitScript(() => {
       window.needles = 0;
       const start = AudioBufferSourceNode.prototype.start;
@@ -32,7 +32,7 @@ const port = 5298;
     await page.waitForFunction(() => document.querySelectorAll('.track-row').length >= 3 && !document.getElementById('persistNote').textContent);
     const touch = await context.newCDPSession(page);
     const finger = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    const title = () => page.locator('#trackTitle').innerText();
+    const title = () => page.locator('#trackTitle').textContent();
     const color = () => page.locator('#platter').evaluate(node => getComputedStyle(node.querySelector('.label-face')).fill);
     const time = value => page.evaluate(value => { document.getElementById('audio').currentTime = value; }, value);
     const paused = () => page.evaluate(() => document.getElementById('audio').paused);
@@ -82,7 +82,8 @@ const port = 5298;
     assert.equal(await color(), firstColor);
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').volume === 1);
 
-    // Parça biterken ses kısılır, sonra sıradaki başlar
+    // Kesintisiz geçiş kapalıyken parça biterken ses kısılır, sonra sıradaki başlar (açık hâli tests/ses.cjs'te)
+    await page.evaluate(() => PikapPlayback.open()); await page.tap('.set-crossfade'); await page.tap('.stats-close');
     await time(17.5);
     await page.waitForFunction(() => { const { volume, currentTime } = document.getElementById('audio'); return currentTime > 18 && currentTime < 19.5 && volume < .3 && volume > 0; });
     await page.waitForFunction(old => document.getElementById('trackTitle').textContent !== old, first);
@@ -171,9 +172,9 @@ const port = 5298;
 
     // Ses kapatılabilir; ayar ve görsel yeniden açılınca durur
     await page.tap('#playerClose');
-    await page.tap('#accountBtn'); await page.tap('.account-sound');
-    assert.match(await page.locator('.account-sound').innerText(), /Kapalı/);
-    await page.waitForTimeout(200); await shot('p-5-hesap');
+    await page.tap('#accountBtn'); await page.waitForTimeout(200); await shot('p-5-hesap');
+    await page.tap('.account-sound'); await page.tap('.set-needle');
+    assert.equal(await page.locator('.set-needle').getAttribute('aria-checked'), 'false');
     await page.reload();
     await page.waitForSelector('.last-card .disc.has-image');
     await page.waitForTimeout(400); await shot('p-6-ana-sayfa');

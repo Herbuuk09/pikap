@@ -138,8 +138,8 @@ button.avatar:active { background: var(--surface-3); }
 .account-stats b { font-size: 20px; font-weight: 700; color: var(--brass); }
 .account-stats span { font-size: 13px; color: var(--text-dim); }
 .account-card .modal-btn { flex: 1; }
-:is(.account-update, .account-sound, .account-backup) { width: 100%; margin-top: 14px; padding: 10px 0 0; background: none; border: 0; border-top: 1px solid var(--glass-line); color: var(--brass); font: 600 15px var(--font); min-height: 52px; }
-:is(.account-update, .account-sound, .account-backup) span { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
+:is(.account-update, .account-sound, .account-backup, .account-widget) { width: 100%; margin-top: 14px; padding: 10px 0 0; background: none; border: 0; border-top: 1px solid var(--glass-line); color: var(--brass); font: 600 15px var(--font); min-height: 52px; }
+:is(.account-update, .account-sound, .account-backup, .account-widget) span { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
 
 /* Güncelleme penceresi */
 .update-card .last-bar { height: 6px; margin: -6px 0 18px; }
@@ -201,6 +201,29 @@ body:not(.has-track) #likeBtn { display: none; }
 .group-liked svg { width: 56px; height: 56px; }
 .liked-chip svg { width: 17px; height: 17px; flex-shrink: 0; }
 
+/* Dil */
+.modal-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.account-widget[hidden] { display: none; }
+.account-language { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--glass-line); }
+.account-language > span { color: var(--brass); font-weight: 600; font-size: 15px; }
+.language-chips { display: flex; gap: 8px; }
+
+/* Ses ayarları ve ekolayzer */
+.switch-row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 0; background: none; border: 0; text-align: left; color: var(--text); font-family: var(--font); }
+.switch-row > span { flex: 1; }
+.switch-row b { display: block; font-size: 15px; font-weight: 600; }
+.switch-row small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--text-dim); }
+.switch-row > i { flex-shrink: 0; width: 46px; height: 28px; border-radius: 14px; background: rgba(255,236,204,.14); transition: background .2s; }
+.switch-row > i::after { content: ''; display: block; width: 22px; height: 22px; margin: 3px; border-radius: 50%; background: #a89b88; transition: translate .2s, background .2s; }
+.switch-row[aria-checked="true"] > i { background: var(--brass); }
+.switch-row[aria-checked="true"] > i::after { translate: 18px 0; background: #1a1408; }
+.sound-rows .switch-row + .switch-row { border-top: 1px solid var(--glass-line); }
+.open-eq { width: 100%; min-height: 46px; margin-top: 14px; }
+.eq-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+.eq-bands label { display: grid; grid-template-columns: 58px 1fr 50px; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; color: var(--text-dim); }
+.eq-bands input { min-width: 0; }
+.eq-bands output { text-align: right; font-variant-numeric: tabular-nums; }
+
 /* Yedekleme */
 .backup-songs { margin: 4px 0 14px; padding-left: 0; }
 .backup-card .backup-note { margin-bottom: 18px; font-size: 14px; color: var(--text-dim); }
@@ -241,7 +264,7 @@ body:not(.has-track) #likeBtn { display: none; }
 }
 .popover, .modal-card { background: rgba(50,39,27,.78); }
 .modal-card { border-radius: 24px; box-shadow: var(--glass-shine), 0 24px 60px -12px rgba(0,0,0,.7); }
-.stat-tile, .popover input:not([type="checkbox"]), .modal-card input:not([type="checkbox"]) { background: rgba(20,15,10,.38); border-color: var(--glass-line); border-radius: 12px; }
+.stat-tile, .popover input:not([type="checkbox"]), .modal-card input:not([type="checkbox"], [type="range"]) { background: rgba(20,15,10,.38); border-color: var(--glass-line); border-radius: 12px; }
 .modal-btn, .edit-save-btn { border-radius: 12px; }
 
 /* Altın baloncuk (js/bubble.js) */

@@ -1,0 +1,98 @@
+// Arayüz dili. Yazılar kodda Türkçe durur: T`${sayı} parça`. İngilizcesi aşağıdaki sözlükten gelir; {0}, {1} değerlerin yeridir.
+// Dizi değerlerde ilki tekil, ikincisi çoğuldur (ilk sayıya bakılır). Eksik çeviriyi tests/diller.cjs yakalar.
+(() => {
+  'use strict';
+  const EN = {
+    // Sayfalar ve oynatıcı
+    'Ana Sayfa': 'Home', 'Ana sayfa': 'Home', 'Ana sayfaya dön': 'Back to home', 'Ara': 'Search', 'Kitaplığın': 'Your Library', 'Ekle': 'Add', 'Sayfalar': 'Pages',
+    'Şarkıya görsel ekle': 'Add a picture to the song', 'Uyku zamanlayıcısı': 'Sleep timer', 'Ekolayzer': 'Equalizer', 'Hesap': 'Account', 'Kapat': 'Close',
+    'Bir parça seçin': 'Pick a song', 'Çalınmıyor': 'Nothing playing', 'Ekle düğmesiyle şarkı ekleyin': 'Add songs with the Add button',
+    'Karıştır': 'Shuffle', 'Karıştır (açık)': 'Shuffle (on)', 'Önceki': 'Previous', 'Sonraki': 'Next', 'Çal': 'Play', 'Çalıyor': 'Playing', 'Duraklat': 'Pause', 'Çal/Duraklat': 'Play/Pause', 'Devam et': 'Resume',
+    'Tekrarla (kapalı)': 'Repeat (off)', 'Tekrarla (sürekli döngü)': 'Repeat (loop)', 'Tekrarla ({0} kez)': ['Repeat ({0} time)', 'Repeat ({0} times)'], 'Çalma konumu': 'Playback position',
+    'Parça {0} / {1}': 'Song {0} of {1}', 'Beğen': 'Like', 'Beğenilenlerden çıkar': 'Remove from Liked', 'Beğenilenler': 'Liked',
+    'Bu dosya çalınamadı. Dosya biçimini veya erişim iznini kontrol edin.': 'This file could not be played. Check its format or the app\'s permission.', 'Ses dosyası yüklenemedi.': 'The audio file could not be loaded.',
+    // Ana sayfa
+    'Günaydın': 'Good morning', 'İyi günler': 'Good afternoon', 'İyi akşamlar': 'Good evening', 'İyi geceler': 'Good night',
+    'Şimdi çalıyor': 'Now playing', 'Son dinlediğin': 'Last played', 'Dinlemeye başla': 'Start listening',
+    'Son çalınanlar': 'Recently played', 'Çalma Listelerin': 'Your Playlists', 'En çok dinlediklerin': 'Your most played', 'Tüm parçalar': 'All songs', '1 dk\'dan az': 'Under 1 min', '{0} dk': '{0} min', '{0} sa {1} dk': '{0} h {1} min',
+    // Listeler
+    'Parça ara': 'Search songs', 'Parça ara...': 'Search songs...', 'İstatistikler': 'Statistics', 'Tümü': 'All', '+ Yeni liste': '+ New list', 'Listeyi sil': 'Delete list', '"{0}" listesini silmek istiyor musunuz?': 'Delete the list "{0}"?',
+    'ör. Rock': 'e.g. Rock', 'ör. Rock (seçilenler eklenecek)': 'e.g. Rock (selected songs are added)', '"{0}" adlı grup oluşturulsun mu?': 'Create the group "{0}"?', '"{0}" grubunu oluşturup {1} seçili parçayı eklemek istiyor musunuz?': 'Create the group "{0}" and add the selected songs ({1})?',
+    'Hayır': 'No', 'Evet': 'Yes', 'İptal': 'Cancel', 'Vazgeç': 'Cancel', 'Kaydet': 'Save', 'Listeye ekle': 'Add to list', 'Henüz liste yok.': 'No lists yet.', 'Yeni liste adı': 'New list name', '"{0}" adlı listeyi oluşturup bu parçaya eklemek istiyor musunuz?': 'Create the list "{0}" and add this song to it?',
+    'Henüz parça yok.': 'No songs yet.', 'Alttaki Ekle düğmesiyle telefonunuzdaki şarkıları ekleyin.': 'Use the Add button below to add songs from your phone.',
+    'Eşleşen parça bulunamadı.': 'No matching songs.', 'Bu listede henüz parça yok.': 'This list has no songs yet.', 'Henüz beğendiğin parça yok. Bir parçanın alevine dokun, burada görünsün.': 'No liked songs yet. Tap a song\'s flame and it shows up here.',
+    'Kaldır': 'Remove', '"{0}" listeden kaldırılsın mı? Pikap klasöründeki dosyası da silinir.': 'Remove "{0}"? Its file in the Pikap folder is deleted too.', 'Parça listeden kaldırıldı ama dosyası silinemedi.': 'The song was removed, but its file could not be deleted.',
+    '{0} parça seçildi': ['{0} song selected', '{0} songs selected'], '0 parça seçildi': '0 songs selected', 'Seçimi temizle': 'Clear selection', 'Seçilenlerden grup oluştur': 'Create group from selection',
+    'Seçilen parçalardan grup oluştur': 'Create a group from the selected songs', 'Yeni grup': 'New group', 'Grup adı': 'Group name', 'Grup oluştur': 'Create group', '{0} parça bu gruba eklenecek.': ['{0} song will be added to this group.', '{0} songs will be added to this group.'], 'Parçaları sonraki ekranda ekleyebilirsin.': 'You can add songs on the next screen.',
+    'Bu gruba mevcut parçaları ekleyin': 'Add songs you already have to this group', 'Mevcut parçaları ekleyin': 'Add existing songs', '"{0}" grubuna mevcut parçaları ekle': 'Add existing songs to "{0}"', 'Grubu güncelle': 'Update group',
+    // Parça düzenleme ve görseller
+    'Düzenle': 'Edit', 'Parçayı düzenle': 'Edit song', 'Başlık': 'Title', 'Sanatçı': 'Artist', 'Albüm': 'Album', 'Albüm sanatçısı': 'Album artist', 'Yıl': 'Year', 'Tür': 'Genre', 'Parça numarası': 'Track number', 'Disk numarası': 'Disc number', 'Puan (0–5)': 'Rating (0–5)',
+    'Görsel ekle': 'Add picture', 'Görseli değiştir': 'Change picture', 'Görseli kaldır': 'Remove picture', 'Değiştir': 'Change', '{0}: görsel ekle': '{0}: add picture', '{0}: görseli değiştir': '{0}: change picture', 'Görsel eklenemedi. Başka bir görsel dene.': 'The picture could not be added. Try another one.',
+    // Şarkı ekleme
+    '{0}/{1} şarkı Pikap klasörüne kopyalanıyor…': 'Copying song {0} of {1} to the Pikap folder…', '{0} şarkı kopyalanamadı. Telefondaki boş alanı kontrol edin.': ['{0} song could not be copied. Check the free space on your phone.', '{0} songs could not be copied. Check the free space on your phone.'], '{0} şarkı telefonda bulunamadı veya okunamadı.': ['{0} song could not be found or read on this phone.', '{0} songs could not be found or read on this phone.'],
+    'Müzik izni gerekli': 'Music permission needed', 'Ayarları aç': 'Open settings', 'Pikap klasöründeki şarkıları çalmak için müzik ve ses iznini verin.': 'Allow access to music and audio so Pikap can play the songs in its folder.', 'Zaten ekli': 'Already added', 'Seçtiğin şarkılar listede var.': 'The songs you picked are already in your list.',
+    // Uyku zamanlayıcısı
+    'son': 'end', 'Uyku zamanlayıcısı: parça bitince': 'Sleep timer: when the song ends', 'Uyku zamanlayıcısı: {0} dakika kaldı': ['Sleep timer: {0} minute left', 'Sleep timer: {0} minutes left'], 'Müzik ne zaman dursun?': 'When should the music stop?', 'Bu parça bitince duracak.': 'Stops when this song ends.', '{0} dakika sonra duracak.': ['Stops in {0} minute.', 'Stops in {0} minutes.'], 'Parça bitince': 'When the song ends', 'Zamanlayıcıyı kapat': 'Turn off timer',
+    // İstatistikler
+    'Bugün dinlenen': 'Listened today', 'En çok dinlenen sanatçı': 'Top artist', 'En çok dinlenen albüm': 'Top album', 'En çok tekrar edilen parçalar': 'Most repeated song', 'Henüz veri yok': 'No data yet', '{0} kez': ['{0} time', '{0} times'], 'Günün hangi saatinde dinliyorsun': 'When you listen during the day', 'Dinleme geçmişi': 'Listening history', '{0} gün': ['{0} day', '{0} days'],
+    // Hesap
+    'Adın': 'Your name', 'parça': 'songs', 'dinledin': 'listened', 'Dil': 'Language', 'Ses ayarları': 'Sound settings', 'Ekolayzer, ses eşitleme, geçiş': 'Equalizer, volume levelling, transitions', 'Ana ekrana widget ekle': 'Add home screen widget', 'Çalan parça ve düğmeler': 'Current song and buttons',
+    'Güncellemeleri denetle': 'Check for updates', 'Yüklü sürüm: {0}': 'Installed version: {0}', 'Kontrol ediliyor…': 'Checking…', 'Uygulama güncel: {0}': 'You are up to date: {0}', 'Kontrol edilemedi. İnternet bağlantını kontrol et.': 'Could not check. Check your internet connection.',
+    // Ses ayarları ve ekolayzer
+    'Plak sesi': 'Vinyl sound', 'Parça başlarken iğne sesi duyulur.': 'You hear the needle drop when a song starts.', 'Kesintisiz geçiş': 'Crossfade', 'Şarkı biterken sıradaki başlar, arada sessizlik olmaz.': 'The next song starts as this one ends, with no silence between.', 'Ses eşitleme': 'Volume levelling', 'Çok yüksek kaydedilmiş şarkıları kısar, ses şarkıdan şarkıya zıplamaz.': 'Turns down very loud recordings so the volume stays even between songs.',
+    'Açık': 'On', 'Kapalı': 'Off', 'Deneniyor…': 'Testing…', 'Düz': 'Flat', 'Bas': 'Bass', 'Tiz': 'Treble', 'Vokal': 'Vocal', 'Rock': 'Rock', 'Pop': 'Pop', 'Önce bir şarkı ekle.': 'Add a song first.', 'Bu telefon ekolayzeri desteklemiyor. Müzik eskisi gibi çalar.': 'This phone does not support the equalizer. Music keeps playing as before.',
+    // Yedekleme
+    'Yedekleme': 'Backup', 'OneDrive veya Google Drive': 'OneDrive or Google Drive', 'Listelerin, beğenilerin, görsellerin ve istatistiklerin tek dosya olarak seçtiğin buluta kaydedilir.': 'Your lists, likes, pictures and statistics are saved as one file to the cloud you choose.', 'Şarkıları da ekle ({0})': 'Include songs ({0})', '1 MB\'tan az': 'under 1 MB',
+    'OneDrive\'a yedekle': 'Back up to OneDrive', 'Google Drive\'a yedekle': 'Back up to Google Drive', 'Yedekten geri yükle': 'Restore from backup', 'Başka yere kaydet': 'Save somewhere else', 'Yedek hazırlanıyor…': 'Preparing backup…', 'Yedek hazırlanıyor… %{0}': 'Preparing backup… {0}%', 'Yedekleme sürüyor…': 'Backup in progress…', 'Son yedek: {0}': 'Last backup: {0}', 'Henüz yedek almadın.': 'No backup yet.',
+    'Yedek hazır. {0} ekranında klasörü seçip yüklemeyi onayla.': 'Backup ready. Choose a folder in {0} and confirm the upload.', 'Yedek hazır. Açılan ekranda klasörü seçip yüklemeyi onayla.': 'Backup ready. Choose where to save it on the screen that opens.', '{0} uygulaması bu telefonda bulunamadı. Play Store\'dan kurabilir ya da yedeği başka yere kaydedebilirsin.': '{0} is not installed on this phone. Install it from the Play Store or save the backup somewhere else.',
+    'Yedek hazırlanamadı. Telefonda yeterli boş yer olduğundan emin ol.': 'The backup could not be prepared. Make sure your phone has enough free space.', 'Bu dosya bir Pikap yedeği değil ya da bozuk.': 'This file is not a Pikap backup or is damaged.',
+    '{0} tarihli yedekte {1} parça var. Listelerin, beğenilerin ve istatistiklerin yedektekilerle değişir. Telefondaki şarkı dosyaların silinmez.': 'Backup from {0}, songs: {1}. Your lists, likes and statistics are replaced by the ones in the backup. Song files on your phone are not deleted.', '{0} tarihli yedekte {1} parça var, şarkı dosyaları yok. Listelerin, beğenilerin ve istatistiklerin yedektekilerle değişir. Telefondaki şarkı dosyaların silinmez.': 'Backup from {0}, songs: {1}, without the song files. Your lists, likes and statistics are replaced by the ones in the backup. Song files on your phone are not deleted.',
+    'Geri yükle': 'Restore', 'Geri yükleniyor…': 'Restoring…', 'Geri yükleniyor… {0} şarkı hazır': ['Restoring… {0} song ready', 'Restoring… {0} songs ready'], 'Geri yüklenemedi. Boş yeri ve bağlantını kontrol edip yeniden dene. Listelerin değişmedi.': 'Could not restore. Check your free space and connection, then try again. Your lists have not changed.', 'Geri yüklenemedi. Listelerin değişmedi.': 'Could not restore. Your lists have not changed.',
+    // Güncelleme
+    'Yeni sürüm var': 'Update available', 'Pikap {0} çıktı. Güncellemek ister misin? Şarkıların ve listelerin kalır.': 'Pikap {0} is out. Update now? Your songs and lists stay.', 'Daha sonra': 'Later', 'Güncelle': 'Update', 'Tarayıcıda indir': 'Download in browser', 'İndiriliyor… %{0}': 'Downloading… {0}%', 'İndiriliyor': 'Downloading', 'Tekrar dene': 'Try again',
+    'Açılan ekranda Pikap için “Bu kaynaktan izin ver”i aç, sonra geri dön. Bu yalnızca bir kez gerekir.': 'On the screen that opens, turn on “Allow from this source” for Pikap, then come back. You only need to do this once.', 'İndi. Açılan pencerede Güncelle\'ye dokun.': 'Downloaded. Tap Update in the window that opens.',
+    // Android'den gelen açıklamalar
+    'Kurulum iptal edildi.': 'Installation cancelled.', 'Android güncellemeyi kuramadı.': 'Android could not install the update.', 'Kurulum izni ekranı açılamadı.': 'The install permission screen could not be opened.', 'Güncelleme indirilemedi. İnternet bağlantını kontrol et.': 'The update could not be downloaded. Check your internet connection.', 'Kurulum için izin verilmedi.': 'Permission to install was not given.'
+  };
+
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('pikap:language')); } catch {}
+  const language = saved === 'tr' || saved === 'en' ? saved : navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+
+  function T(text, ...values) {
+    const key = typeof text === 'string' ? text : text.reduce((all, piece, index) => `${all}{${index - 1}}${piece}`);
+    let result = key;
+    if (language === 'en') {
+      result = EN[key];
+      if (Array.isArray(result)) result = result[values.find(value => Number.isFinite(Number(value))) == 1 ? 0 : 1];
+      if (result === undefined) { console.warn('Çevirisi yok:', key); result = key; }
+    }
+    return result.replace(/\{(\d)\}/g, (_, index) => values[index]);
+  }
+
+  // Sayfadaki sabit yazılar; bu dosya öteki betiklerden önce çalıştığı için şarkı adları henüz yoktur.
+  function translatePage() {
+    document.documentElement.lang = language;
+    if (language === 'tr') return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode.data.trim();
+      if (/\p{L}/u.test(text)) walker.currentNode.data = T(text);
+    }
+    document.querySelectorAll('[title], [aria-label], [placeholder]').forEach(node => ['title', 'aria-label', 'placeholder'].forEach(name => {
+      if (node.hasAttribute(name)) node.setAttribute(name, T(node.getAttribute(name)));
+    }));
+  }
+
+  window.T = T;
+  window.PikapText = Object.freeze({
+    language, dictionary: EN, decimal: language === 'tr' ? ',' : '.',
+    async setLanguage(value) {
+      if (value === language) return;
+      await window.PikapStorage.storageSet('language', value);
+      location.reload(); // Kalınan yer saklanır.
+    }
+  });
+  translatePage();
+  document.addEventListener('DOMContentLoaded', () => window.PikapNative.language(language));
+})();

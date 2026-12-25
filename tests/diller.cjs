@@ -1,0 +1,143 @@
+'use strict';
+// Türkçe ve İngilizce arayüz: sözlük eksiksiz mi, her ekranda doğru dil mi görünüyor: node tests/diller.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const { files } = require('../mobil/sayfa.cjs');
+
+// Kaynakta T ile yazılan her metin
+const used = new Set();
+for (const [name, source] of Object.entries(files)) {
+  if (!name.endsWith('.js') || name === 'js/i18n.js') continue;
+  const text = fs.readFileSync(path.join(root, source), 'utf8');
+  for (let at = text.indexOf('T`'); at >= 0; at = text.indexOf('T`', at + 2)) {
+    if (/[\w$]/.test(text[at - 1])) continue;
+    let key = '', count = 0;
+    for (let i = at + 2; text[i] !== '`'; i++) {
+      if (text[i] !== '$' || text[i + 1] !== '{') { key += text[i]; continue; }
+      let depth = 1;
+      for (i += 2; depth; i++) { if (text[i] === '{') depth++; if (text[i] === '}') depth--; }
+      i--;
+      key += `{${count++}}`;
+    }
+    used.add(key);
+  }
+}
+
+require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
+  await Promise.all([['tr', 'tr-TR'], ['en', 'en-GB']].map(async ([language, locale]) => {
+    const page = await open({ locale });
+    const dictionary = await page.evaluate(() => PikapText.dictionary);
+    const english = new Set(Object.entries(dictionary).filter(([key, value]) => key !== value).flatMap(([, value]) => value));
+    if (language === 'tr') {
+      assert.deepEqual([...used].filter(key => !(key in dictionary)), [], 'İngilizcesi olmayan yazılar');
+      for (const [key, value] of Object.entries(dictionary)) for (const text of [value].flat()) {
+        assert.deepEqual((text.match(/\{\d\}/g) || []).sort(), (key.match(/\{\d\}/g) || []).sort(), `değerler uyuşmalı: ${key}`);
+        assert.ok(!/[çğıöşüÇĞİÖŞÜ]/.test(text), `İngilizcede Türkçe harf: ${text}`);
+      }
+    }
+    
+    // Görünen bütün yazılar ve etiketler; şarkı adları dışında yanlış dilde olmamalı
+    async function check(screen) {
+      await page.waitForTimeout(250);
+      await page.shot(`d-${language}-${screen}`);
+      const texts = await page.evaluate(() => {
+        const found = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) { const text = walker.currentNode.data.trim(); if (text && walker.currentNode.parentElement.tagName !== 'SCRIPT') found.push(text); }
+        document.querySelectorAll('[title], [aria-label], [placeholder]').forEach(node => ['title', 'aria-label', 'placeholder'].forEach(name => node.getAttribute(name) && found.push(node.getAttribute(name))));
+        return found;
+      });
+      const wrong = texts.filter(text => text !== 'Türkçe' && text !== 'English' && !/^Deneme sesi|^DENEME/.test(text))
+        .filter(text => language === 'en' ? /[çğıöşüÇĞİÖŞÜ]/.test(text) || (text in dictionary && dictionary[text] !== text && !english.has(text)) : english.has(text) && !(text in dictionary));
+      assert.deepEqual(wrong, [], `${language} / ${screen}`);
+      const overflow = await page.evaluate(() => [...document.querySelectorAll('.modal-card, .modal-card button, .mobile-nav button, .popover')].filter(node => node.getClientRects().length && (node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().right > innerWidth + 1)).map(node => node.className + ': ' + node.innerText.slice(0, 40)));
+      assert.deepEqual(overflow, [], `${language} / ${screen}: taşan yazı`);
+    }
+    const back = () => page.evaluate(() => PikapMobile.back());
+    const nav = index => page.locator('.mobile-nav button').nth(index).tap();
+    assert.equal(await page.evaluate(() => window.nativeLanguage), language, 'bildirim ve widget aynı dili alır');
+    await check('bos');
+    await page.tap('.mobile-nav button:nth-child(4)'); await back(); // Ekle penceresi Android'indir.
+    await page.waitForTimeout(250); await back();
+    await page.addSongs();
+    await check('ana-sayfa');
+    await page.locator('.track-row .track-name').first().tap();
+    await page.waitForFunction(() => document.getElementById('audio').currentTime > .3);
+    await check('oynatici');
+    for (let i = 0; i < 4; i++) { await page.tap('#repeatBtn'); await check('tekrar'); }
+    await page.tap('#shuffleBtn'); await check('karistir'); await page.tap('#shuffleBtn');
+    await page.tap('#likeBtn');
+    await page.tap('#eqBtn'); await check('ekolayzer'); await page.tap('.eq-switch');
+    await page.waitForFunction(() => document.querySelector('.eq-switch').getAttribute('aria-checked') === 'true'); await check('ekolayzer-acik'); await back();
+    await page.tap('#sleepBtn'); await check('uyku');
+    await page.locator('.sleep-options button').first().tap(); await check('uyku-kuruldu');
+    await page.tap('#sleepBtn'); await check('uyku-surer'); await page.locator('.sleep-options button').nth(4).tap();
+    await page.tap('#sleepBtn'); await check('uyku-parca'); await page.locator('.sleep-options button').last().tap();
+
+    await page.tap('#playerClose');
+    await page.locator('.add-btn').first().tap(); await check('listeye-ekle'); await back();
+    await page.locator('.more-btn').first().tap(); await check('duzenle'); await back();
+    await page.locator('.remove-btn').first().tap(); await check('kaldir'); await page.tap('.modal-btn-secondary');
+    const name = page.locator('.track-row .track-name').first();
+    await name.scrollIntoViewIfNeeded();
+    await name.dispatchEvent('pointerdown', { isPrimary: true, clientX: 100, clientY: 500 }); await page.waitForTimeout(520); await name.dispatchEvent('pointerup', { isPrimary: true });
+    await check('secim');
+    await page.tap('#selectionCreateGroupBtn'); await check('secimden-grup');
+    await page.fill('.group-modal-input', 'Mix'); await page.tap('.modal-btn-primary');
+    await check('grup');
+    await page.tap('#groupAddTracksBtn'); await check('gruba-ekle'); await back();
+    await page.locator('.add-chip').tap(); await check('yeni-liste');
+    await page.fill('.new-playlist-form input', 'B'); await page.keyboard.press('Enter'); await check('yeni-liste-onay'); await page.locator('.modal-btn-primary').tap(); await check('bos-liste');
+    await page.locator('.tab-chip.active .chip-x').tap(); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
+    await page.tap('.liked-chip'); await page.locator('.like-btn').first().tap(); await check('begenilen-yok');
+    await page.tap('#statsBtn'); await check('istatistik'); await back();
+    await nav(1); await check('ara'); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
+    assert.equal(await page.locator('.track-row').count(), 1, 'aramada büyük/küçük ve ı/i farkı yok');
+    await nav(0);
+    await page.tap('.groups .group-tile:nth-child(2) > button:first-child'); await nav(0);
+
+    await page.tap('#accountBtn'); await check('hesap');
+    await page.tap('.account-sound'); await check('ses-ayarlari'); await back();
+    await page.tap('#accountBtn'); await page.tap('.account-update'); await check('guncelleme'); await page.waitForTimeout(200); await check('guncel');
+    await page.evaluate(() => PikapMobile.updateChecked(null)); await check('denetlenemedi');
+    await page.tap('.account-widget'); assert.equal(await page.evaluate(() => window.widgetAsked), true);
+    await page.tap('#accountBtn'); await page.tap('.account-backup'); await check('yedek');
+    await page.evaluate(() => { window.withoutOneDrive = true; }); await page.tap('[data-cloud="onedrive"]'); await page.waitForTimeout(350); await check('yedek-yok');
+    await page.evaluate(() => { window.withoutOneDrive = false; }); await page.tap('[data-cloud="drive"]'); await page.waitForTimeout(100); await check('yedek-surer'); await page.waitForTimeout(300); await check('yedek-hazir');
+    await page.evaluate(() => PikapMobile.backupState('failed', 'Yedek hazırlanamadı. Telefonda yeterli boş yer olduğundan emin ol.')); await check('yedek-hata');
+    await page.evaluate(() => PikapMobile.backupChosen('x')); await check('yedek-bozuk');
+    await page.evaluate(() => PikapMobile.backupRestoring(1)); await check('geri-1'); await page.evaluate(() => PikapMobile.backupRestored(null)); await check('geri-hata');
+    await page.tap('.backup-actions .modal-btn-secondary'); await check('geri-onay'); await page.locator('.modal-btn-secondary').last().tap(); await back();
+    await page.evaluate(() => PikapMobile.updateAvailable('9.9.9')); await check('yeni-surum');
+    for (const [state, detail] of [['progress', '40'], ['permission', ''], ['confirm', ''], ...['Kurulum iptal edildi.', 'Android güncellemeyi kuramadı.', 'Kurulum izni ekranı açılamadı.', 'Güncelleme indirilemedi. İnternet bağlantını kontrol et.', 'Kurulum için izin verilmedi.'].map(text => ['failed', text])]) {
+      await page.evaluate(([state, detail]) => PikapMobile.updateState(state, detail), [state, detail]); await check(`surum-${state}`);
+    }
+    await back();
+    await page.evaluate(() => PikapMobile.songs(null)); await check('izin'); await back();
+    await page.evaluate(() => PikapMobile.songs(JSON.parse(localStorage.getItem('pikap:mobile-library')))); await check('zaten-ekli'); await back();
+
+    // Küçük ekranda da sığar
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.tap('#accountBtn'); await check('kucuk-hesap');
+    const card = await page.locator('.account-card').boundingBox();
+    assert.ok(card.y >= 0 && card.y + card.height <= 568, `hesap penceresi ekrana sığar: ${JSON.stringify(card)}`);
+    await back(); await page.tap('.last-info b'); await page.tap('#eqBtn'); await check('kucuk-ekolayzer'); await back();
+    await page.setViewportSize({ width: 390, height: 800 });
+
+    // Dil değişince arayüz öteki dile geçer, listeler durur ve seçim hatırlanır
+    await page.tap('#playerClose'); await page.tap('#accountBtn');
+    const other = language === 'tr' ? 'en' : 'tr';
+    await Promise.all([page.waitForEvent('load'), page.tap(`[data-language="${other}"]`)]);
+    await page.waitForSelector('.track-row');
+    assert.equal(await page.evaluate(() => document.documentElement.lang), other);
+    assert.equal(await page.evaluate(() => window.nativeLanguage), other);
+    assert.equal(await page.locator('.mobile-nav button').first().innerText(), other === 'en' ? 'Home' : 'Ana Sayfa');
+    assert.match(await page.locator('#viewTitle').innerText(), other === 'en' ? /^Good/ : /^(İyi|Günaydın)/);
+    assert.equal(await page.locator('.track-row').count(), 3);
+    await page.reload(); await page.waitForSelector('.track-row');
+    assert.equal(await page.evaluate(() => PikapText.language), other);
+    await page.context().close();
+  }));
+  assert.deepEqual(errors, []);
+});

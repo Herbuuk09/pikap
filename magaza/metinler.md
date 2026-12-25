@@ -19,7 +19,11 @@ Pikap, telefonundaki müzik dosyalarını dönen bir plak eşliğinde çalan kü
 • İnternet istemez, internet izni bile yoktur
 • Reklam ve hesap yok
 • Ekran kapalıyken çalmaya devam eder; bildirimden ve kulaklıktan yönetilir
-• Şarkılarını gruplara ayır
+• Ekolayzer, ses eşitleme ve kesintisiz geçiş
+• Ana ekran widget'ı ve uyku zamanlayıcısı
+• Şarkılarını gruplara ayır, beğendiklerini alevle işaretle
+• Listelerini OneDrive'a ya da Google Drive'a yedekle
+• Türkçe ve İngilizce
 • Kaldığın yerden devam et
 • Ne kadar dinlediğini istatistiklerde gör
 • Parça değiştirmek için kaydır

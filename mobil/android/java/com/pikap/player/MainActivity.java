@@ -2,8 +2,10 @@ package com.pikap.player;
 
 import android.Manifest;
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -59,12 +61,18 @@ public class MainActivity extends Activity {
     private static final String ONEDRIVE = "com.microsoft.skydrive", DRIVE = "com.google.android.apps.docs";
     static final int REQUEST_INSTALL = 3;
     private static final String STORAGE = "com.android.externalstorage.documents";
+    static final String PLAY = "play"; // Widget'tan gelen açılış: çalmaya başla
     static MainActivity current;
     final Handler main = new Handler(Looper.getMainLooper());
     /** Eklenen şarkıların kopyalandığı, dosya yöneticisinde görünen klasör. */
     @SuppressWarnings("deprecation")
     private final File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Pikap");
     private final ExecutorService copier = Executors.newSingleThreadExecutor();
+    private final ExecutorService measurer = Executors.newSingleThreadExecutor(work -> {
+        Thread thread = new Thread(work, "ses-olcumu");
+        thread.setPriority(Thread.MIN_PRIORITY);
+        return thread;
+    });
     private WebView web;
     boolean pageReady;
     private ValueCallback<Uri[]> imageCallback; // Sayfanın beklediği görsel seçimi
@@ -76,6 +84,7 @@ public class MainActivity extends Activity {
     private final List<String> waiting = new ArrayList<>(); // Sayfa açılırken gelen çağrılar
 
     @Override
+    @SuppressWarnings("deprecation")
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         current = this;
@@ -89,6 +98,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true); // Şarkılar Music/Pikap klasöründen çalınır.
+        settings.setAllowFileAccessFromFileURLs(true); // Ekolayzer şarkının sesini işleyebilsin; sayfa yalnızca paketten açılır.
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportZoom(false);
         settings.setBlockNetworkLoads(true); // Sayfa internete çıkmaz; izin yalnızca güncelleme kontrolü içindir.
@@ -145,6 +155,19 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
         web.loadUrl("file:///android_asset/index.html");
+        if (state == null) playIfAsked(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        playIfAsked(intent);
+    }
+
+    private void playIfAsked(Intent intent) {
+        if (!intent.getBooleanExtra(PLAY, false)) return;
+        intent.removeExtra(PLAY);
+        js("PikapMobile.startPlaying()");
     }
 
     @Override
@@ -205,8 +228,10 @@ public class MainActivity extends Activity {
         if (current == this) {
             current = null;
             stopService(new Intent(this, PlayerService.class));
+            Widget.stopped(this);
         }
         copier.shutdown();
+        measurer.shutdownNow();
         WebView old = web;
         web = null;
         ((FrameLayout) old.getParent()).removeView(old);
@@ -486,6 +511,43 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        /** Ses eşitleme için şarkının ses düzeyini ölçer; sonuç PikapMobile.measured ile döner. */
+        @JavascriptInterface
+        public void measure(int id, String path) {
+            measurer.execute(() -> {
+                double level = Double.NaN;
+                try {
+                    level = Loudness.measure(path);
+                } catch (IOException | RuntimeException error) {
+                    android.util.Log.w("Pikap", "Ses düzeyi ölçülemedi", error);
+                }
+                String code = "PikapMobile.measured(" + id + "," + (Double.isNaN(level) ? "null" : String.valueOf(level)) + ")";
+                main.post(() -> js(code));
+            });
+        }
+
+        /** Bildirim ve widget yazılarının dili: "tr" ya da "en". */
+        @JavascriptInterface
+        public void language(String code) {
+            Words.store(MainActivity.this).edit().putString("language", code).apply();
+            main.post(() -> {
+                PlayerService.languageChanged();
+                Widget.redraw(MainActivity.this);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean canAddWidget() {
+            AppWidgetManager manager = getSystemService(AppWidgetManager.class);
+            return manager != null && manager.isRequestPinAppWidgetSupported();
+        }
+
+        /** Telefonun "ana ekrana ekle" penceresini açar. */
+        @JavascriptInterface
+        public void addWidget() {
+            main.post(() -> getSystemService(AppWidgetManager.class).requestPinAppWidget(new ComponentName(MainActivity.this, Widget.class), null, null));
+        }
+
         @JavascriptInterface
         public String version() {
             return installedVersion();
@@ -522,6 +584,7 @@ public class MainActivity extends Activity {
         public void cover(String picture) {
             byte[] data = Base64.decode(picture.substring(picture.indexOf(',') + 1), Base64.DEFAULT);
             Bitmap bitmap = data.length == 0 ? null : BitmapFactory.decodeByteArray(data, 0, data.length);
+            Widget.cover(MainActivity.this, data);
             main.post(() -> {
                 if (current == MainActivity.this) PlayerService.setCover(bitmap);
             });
