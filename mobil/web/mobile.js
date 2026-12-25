@@ -106,6 +106,7 @@
     flush() { if (catalogTimer) saveCatalog(); },
     publish,
     openPlayer: () => ui.openPlayer(),
+    showProgress: played => ui?.showProgress(played), // Açılışta son parça çubuktan önce yüklenir
     openLibrary: group => ui.go('library', group),
     async load() {
       catalog = await storageGet(CATALOG) || [];
@@ -261,7 +262,9 @@
     const title = el('b'), artist = el('span');
     info.append(title, artist);
     const play = el('button', 'now-play');
-    bar.append(info, play);
+    const line = el('div', 'now-line'); // Parçanın neresinde olunduğunu gösteren ince çizgi
+    line.style.setProperty('--played', document.getElementById('seek').style.getPropertyValue('--played') || 0);
+    bar.append(info, play, line);
     const VIEWS = {
       home: [T`Ana Sayfa`, 'M12 3.2 3 10.6V20a1 1 0 0 0 1 1h5.5v-6.5h5V21H20a1 1 0 0 0 1-1v-9.4z'],
       search: [T`Ara`, 'M10.5 3a7.5 7.5 0 1 0 4.6 13.4l4.5 4.5 1.4-1.4-4.5-4.5A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z'],
@@ -327,6 +330,7 @@
     document.getElementById('playerClose').onclick = closePlayer;
     go('home');
     return {
+      showProgress: played => line.style.setProperty('--played', played),
       go, openPlayer, closePlayer, atHome: () => view === 'home',
       update({ track, playing: now, canNavigate }) {
         document.body.classList.toggle('has-track', Boolean(track));

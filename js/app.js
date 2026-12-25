@@ -899,7 +899,9 @@
   // Çubuğu konumlar; yuvarlağın solunu doldurur.
   function showPosition(time) {
     seek.value = time;
-    seek.style.setProperty('--played', Number(seek.max) > 0 ? seek.value / seek.max : 0);
+    const played = Number(seek.max) > 0 ? seek.value / seek.max : 0;
+    seek.style.setProperty('--played', played);
+    library.showProgress(played);
   }
 
   // Eski plak kayıp gider, yenisi karşı taraftan gelir. direction: 1 sonraki, -1 önceki.
@@ -1295,7 +1297,8 @@
   lastCard.addEventListener('click', event => {
     const onButton = Boolean(event.target.closest('.last-play')); // Çalmaya başlayınca simge değişir; önceden bakılır.
     if (onButton && isPlaying && homeTrackId === currentTrackId) { pauseAudio(); return; }
-    resumeLast();
+    // Kartın geri kalanı parçanın sayfasını açar: şeritteki parça olduğu gibi kalır, başka parça açılıp çalar.
+    if (onButton || homeTrackId !== currentTrackId) resumeLast();
     if (!onButton) library.openPlayer();
   });
 
