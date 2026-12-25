@@ -257,7 +257,7 @@ const port = 5299;
     await pick(box1.locator('.group-image-btn'), { name: 'bozuk.png', mimeType: 'image/png', buffer: Buffer.from('x') });
     await page.waitForFunction(() => /Görsel eklenemedi/.test(document.querySelector('.toast')?.textContent));
     await pick(box1.locator('.group-image-btn'), { name: 'kapak.png', mimeType: 'image/png', buffer: png });
-    await page.waitForFunction(() => document.querySelector('.group-box').style.backgroundImage.startsWith('url("data:image/jpeg'));
+    await page.waitForFunction(() => document.querySelector('.group-box:not(.group-liked)').style.backgroundImage.startsWith('url("data:image/jpeg'));
     assert.equal(await page.evaluate(() => document.body.dataset.view), 'home', 'görsel düğmesi grubu açmaz');
     await box1.scrollIntoViewIfNeeded(); await settle(); await shot('5-gruplar');
     await box1.locator('.group-box').tap({ position: { x: 20, y: 20 } });

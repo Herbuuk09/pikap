@@ -133,6 +133,42 @@ const port = 5298;
     await page.tap('#playBtn');
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').currentTime < 5);
 
+    // Beğenilenler: ilk sırada, silinemez; alevle eklenir ve çıkarılır
+    await page.tap('#likeBtn');
+    assert.equal(await page.locator('#likeBtn').getAttribute('aria-pressed'), 'true');
+    await page.waitForTimeout(450); await shot('b-1-oynatici');
+    await page.tap('#playerClose');
+    assert.equal(await page.locator('.like-btn.liked').count(), 1, 'satırdaki alev de yanar');
+    assert.equal(await page.locator('.group-tile b').first().innerText(), 'Beğenilenler');
+    assert.equal(await page.locator('.group-tile').first().locator('.group-image-btn').count(), 0);
+    await page.locator('.like-btn:not(.liked)').first().evaluate(node => node.scrollIntoView({ block: 'center' }));
+    await page.locator('.like-btn:not(.liked)').first().tap();
+    assert.equal(await page.locator('.like-btn.liked').count(), 2);
+    assert.equal(await page.evaluate(() => document.body.classList.contains('player-open')), false, 'alev parçayı çalmaz');
+    await page.waitForTimeout(450); await shot('b-2-ana-sayfa');
+    await page.locator('.group-tile').first().locator('.group-box').tap();
+    assert.deepEqual((await page.locator('.tab-chip').allInnerTexts()).slice(0, 2).map(text => text.trim()), ['Tümü', 'Beğenilenler']);
+    assert.equal(await page.locator('.liked-chip .chip-x').count(), 0, 'silinemez');
+    assert.equal(await page.locator('.track-row').count(), 2);
+    assert.ok((await page.locator('#viewTitle').boundingBox()).y >= 0, 'sayfa başlığı yerinde durur');
+    await page.waitForTimeout(450); await shot('b-3-begenilenler');
+    await page.locator('.track-row .track-name').first().tap();
+    const queue = new Set();
+    for (let i = 0; i < 3; i++) { queue.add(await title()); await page.evaluate(() => PikapPlayer.next()); }
+    assert.equal(queue.size, 2, 'sıra yalnızca beğenilenlerdir');
+    await page.tap('#playerClose');
+    await page.locator('.mobile-nav button', { hasText: 'Kitaplığın' }).tap();
+    await page.tap('#groupAddTracksBtn');
+    await page.locator('.group-track-list input:not(:checked)').first().tap();
+    await page.tap('.edit-save-btn');
+    assert.equal(await page.locator('.track-row').count(), 3, 'mevcut parçalardan da eklenir');
+    await page.locator('.like-btn').last().tap();
+    await page.locator('.like-btn').last().tap();
+    assert.equal(await page.locator('.track-row').count(), 1, 'çıkarınca listeden düşer');
+    const kept = await page.locator('.track-row .track-name').innerText();
+    await page.locator('.mobile-nav button', { hasText: 'Ana Sayfa' }).tap();
+    await page.locator('.track-row', { hasText: second }).locator('.track-name').tap();
+
     // Ses kapatılabilir; ayar ve görsel yeniden açılınca durur
     await page.tap('#playerClose');
     await page.tap('#accountBtn'); await page.tap('.account-sound');
@@ -145,6 +181,7 @@ const port = 5298;
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').volume === 1);
     assert.equal(await page.evaluate(() => window.needles), 0, 'kapalıyken plak sesi çıkmaz');
     assert.equal(await title(), second);
+    assert.deepEqual(await page.locator('.track-row:has(.liked) .track-name').allTextContents(), [kept], 'beğeniler kalıcıdır');
     await page.tap('#imageBtn');
     await page.locator('.modal-overlay button', { hasText: 'Görseli kaldır' }).tap();
     await page.waitForFunction(() => !document.querySelector('.has-image'));

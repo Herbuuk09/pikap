@@ -129,18 +129,48 @@
   function setLabelText(name) { labelTextPath.textContent = truncateForLabel(name); }
   function getTrackById(id) { return tracks.find(t => t.id === id); }
 
+  // ---------- Beğenilenler ----------
+  // Uygulamanın kendi listesi: track.favorite'ten oluşur, silinemez, listelerin hep başında durur.
+
+  const LIKED = 'liked';
+  const LIKED_GROUP = Object.freeze({ id: LIKED, name: 'Beğenilenler' });
+  const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame" d="M12 3c.6 3.2 5.8 5.4 5.8 10.6A5.8 5.8 0 0 1 12 20.5a5.8 5.8 0 0 1-5.8-6.2c0-2.3 1.2-3.8 2.3-5 .3 1.500 1 2.300 1.900 2.600C9.900 8.600 10.500 5.400 12 3z"/><path class="flame-core" d="M12.200 13c1.600 1.300 2 2.300 2 3.300a2.200 2.200 0 0 1-4.400 0c0-1.200 1.200-1.900 2.400-3.300z"/></svg>';
+  const isInGroup = (track, id) => id === 'all' || (id === LIKED ? track.favorite : Boolean(membership[track.id]?.has(id)));
+  const likeBtn = document.getElementById('likeBtn');
+  likeBtn.innerHTML = FLAME;
+  function showLiked(button, track) {
+    button.classList.toggle('liked', Boolean(track?.favorite));
+    button.setAttribute('aria-pressed', String(Boolean(track?.favorite)));
+    button.setAttribute('aria-label', track?.favorite ? 'Beğenilenlerden çıkar' : 'Beğen');
+  }
+  function setLiked(track, liked) {
+    track.favorite = liked;
+    persistTrack(track);
+    if (track.id === currentTrackId) showLiked(likeBtn, track);
+  }
+  function toggleLike(track, button) {
+    setLiked(track, !track.favorite);
+    if (currentFilter === LIKED) renderPlaylist();
+    else {
+      const rowButton = playlistEl.querySelector(`.track-row[data-track-id="${track.id}"] .like-btn`);
+      if (rowButton) showLiked(rowButton, track);
+      updateNavButtons();
+    }
+    if (track.favorite) button.firstChild.animate([{ scale: .6 }, { scale: 1.35, offset: .45 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+  }
+  likeBtn.onclick = () => { const track = getTrackById(currentTrackId); if (track) toggleLike(track, likeBtn); };
+
   function getFilteredTracks() {
     const query = searchQuery.trim().toLocaleLowerCase('tr');
     return tracks.filter(t => {
-      const inGroup = currentFilter === 'all' || (membership[t.id] && membership[t.id].has(currentFilter));
       const matchesSearch = !query || t.title.toLocaleLowerCase('tr').includes(query) ||
         (t.artist && t.artist.toLocaleLowerCase('tr').includes(query));
-      return inGroup && matchesSearch;
+      return isInGroup(t, currentFilter) && matchesSearch;
     });
   }
 
   function getQueueTracks() {
-    const queue = queueFilter === 'all' ? tracks : tracks.filter(t => membership[t.id]?.has(queueFilter));
+    const queue = tracks.filter(t => isInGroup(t, queueFilter));
     return currentTrackId === null || queue.some(t => t.id === currentTrackId) ? queue : tracks;
   }
 
@@ -210,6 +240,12 @@
     allChip.textContent = 'Tümü';
     allChip.onclick = () => { currentFilter = 'all'; renderTabs(); renderPlaylist(); updateSelectionUI(); };
     tabsRow.appendChild(allChip);
+
+    const likedChip = document.createElement('button');
+    likedChip.className = 'tab-chip liked-chip' + (currentFilter === LIKED ? ' active' : '');
+    likedChip.innerHTML = `${FLAME}<span>${LIKED_GROUP.name}</span>`;
+    likedChip.onclick = () => { currentFilter = LIKED; selectedTrackIds.clear(); renderTabs(); renderPlaylist(); updateSelectionUI(); };
+    tabsRow.appendChild(likedChip);
 
     playlists.forEach(p => {
       const chip = document.createElement('button');
@@ -395,12 +431,6 @@
       input.type = 'number'; input.min = '0'; input.step = '1';
     });
     ratingInput.max = '5';
-    const favoriteLabel = document.createElement('label');
-    favoriteLabel.className = 'popover-item';
-    const favoriteInput = document.createElement('input');
-    favoriteInput.type = 'checkbox'; favoriteInput.checked = track.favorite;
-    favoriteLabel.append(favoriteInput, 'Favori');
-    pop.appendChild(favoriteLabel);
 
     const imageBtn = document.createElement('button');
     imageBtn.className = 'modal-btn modal-btn-secondary edit-image-btn';
@@ -426,8 +456,7 @@
         genre: genreInput.value.trim(),
         trackNumber: trackNumberInput.value ? Number(trackNumberInput.value) : null,
         discNumber: discNumberInput.value ? Number(discNumberInput.value) : null,
-        rating: ratingInput.value ? Number(ratingInput.value) : null,
-        favorite: favoriteInput.checked
+        rating: ratingInput.value ? Number(ratingInput.value) : null
       }));
       persistTrack(track);
       if (track.id === currentTrackId) {
@@ -539,7 +568,7 @@
 
   groupAddTracksBtn.onclick = () => {
     if (currentFilter === 'all') return;
-    const p = playlists.find(x => x.id === currentFilter);
+    const p = currentFilter === LIKED ? LIKED_GROUP : playlists.find(x => x.id === currentFilter);
     if (!p) return;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
@@ -560,7 +589,7 @@
       label.className = 'popover-item';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = !!(membership[t.id] && membership[t.id].has(p.id));
+      cb.checked = isInGroup(t, p.id);
       if (cb.checked) chosen.add(t.id);
       cb.onchange = () => cb.checked ? chosen.add(t.id) : chosen.delete(t.id);
       const span = document.createElement('span');
@@ -572,6 +601,7 @@
     save.textContent = 'Grubu güncelle';
     save.onclick = () => {
       tracks.forEach(t => {
+        if (p.id === LIKED) { if (t.favorite !== chosen.has(t.id)) setLiked(t, chosen.has(t.id)); return; }
         if (!membership[t.id]) membership[t.id] = new Set();
         if (chosen.has(t.id)) membership[t.id].add(p.id);
         else membership[t.id].delete(p.id);
@@ -602,7 +632,7 @@
       playlistEl.innerHTML = '';
       const msg = document.createElement('div');
       msg.className = 'empty-state';
-      msg.textContent = searchQuery ? 'Eşleşen parça bulunamadı.' : 'Bu listede henüz parça yok.';
+      msg.textContent = searchQuery ? 'Eşleşen parça bulunamadı.' : currentFilter === LIKED ? 'Henüz beğendiğin parça yok. Bir parçanın alevine dokun, burada görünsün.' : 'Bu listede henüz parça yok.';
       playlistEl.appendChild(msg);
       updateNavButtons();
       updateSelectionUI();
@@ -654,6 +684,13 @@
 
       const actions = document.createElement('div');
       actions.className = 'track-actions';
+
+      const like = document.createElement('button');
+      like.className = 'track-action-btn like-btn';
+      like.innerHTML = FLAME;
+      showLiked(like, t);
+      like.onclick = () => toggleLike(t, like);
+      actions.appendChild(like);
 
       const addBtn = document.createElement('button');
       addBtn.className = 'track-action-btn add-btn';
@@ -756,6 +793,7 @@
       platter.after(leaving);
     }
     paintDisc(platter, track);
+    showLiked(likeBtn, track);
     setLabelText(track ? track.title : 'Bir parça seçin');
     if (!animate) return;
     const away = document.getElementById('deck').clientWidth / 2 + 160;
@@ -1117,7 +1155,9 @@
     });
     const add = groupTile('Yeni grup', 'group-box group-new', () => showCreateGroup([]));
     add.box.textContent = '+';
-    groupRow.replaceChildren(...tiles, add.tile);
+    const liked = groupTile(LIKED_GROUP.name, 'group-box group-liked', () => openGroup(LIKED));
+    liked.box.innerHTML = FLAME;
+    groupRow.replaceChildren(liked.tile, ...tiles, add.tile);
   }
 
   // Son dinlenen parça kaldığı yerden devam eder.
