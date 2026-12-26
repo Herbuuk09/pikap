@@ -12,6 +12,7 @@ module.exports = {
     'js/i18n.js': 'js/i18n.js',
     'js/storage.js': 'js/storage.js',
     'js/bubble.js': 'js/bubble.js',
+    'js/profiles.js': 'js/profiles.js',
     'js/images.js': 'js/images.js',
     'js/lyrics.js': 'js/lyrics.js',
     'js/equalizer.js': 'js/equalizer.js',

@@ -9,7 +9,7 @@ require('./ortak.cjs')(5297, 'Ses kontrolleri', async ({ open, errors }) => {
     window.taps = [];
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (target, ...rest) {
-      if (target instanceof AudioDestinationNode && this instanceof BiquadFilterNode) {
+      if (target instanceof AudioDestinationNode && this instanceof GainNode && this.gain.value) {
         const tap = this.context.createAnalyser();
         tap.fftSize = 8192;
         connect.call(this, tap);
@@ -114,11 +114,11 @@ require('./ortak.cjs')(5297, 'Ses kontrolleri', async ({ open, errors }) => {
   assert.ok(flat > -30, `ses gelir: ${flat}`);
   await page.locator('.eq-presets button', { hasText: 'Tiz' }).tap(); await page.waitForTimeout(500);
   const treble = await page.evaluate(() => loudness());
-  assert.ok(flat - treble > 5 && flat - treble < 9, `tiz açılınca 330 Hz geride kalır: ${flat} → ${treble}`);
+  assert.ok(flat - treble > 1 && flat - treble < 5, `tiz açılınca 330 Hz geride kalır ama ses çok kısılmaz: ${flat} → ${treble}`);
   await page.shot('s-2-ekolayzer');
   await page.locator('.eq-bands input').nth(1).evaluate(node => { node.value = 12; node.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(500);
-  assert.ok(await page.evaluate(() => loudness()) > treble + 2, 'bant yükselince ses artar');
+  assert.ok(await page.evaluate(() => loudness()) > flat + 3, 'bant yükselince o ses düz hâlinden belirgin yüksek duyulur');
   assert.equal(await page.locator('.eq-bands output').nth(1).innerText(), '+12 dB');
   await page.tap('.eq-switch'); await page.waitForTimeout(500);
   assert.ok(Math.abs(await page.evaluate(() => loudness()) - flat) < 1, 'kapatınca ses eski hâline döner');

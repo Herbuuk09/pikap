@@ -27,7 +27,7 @@ require('./ortak.cjs')(5295, 'Kategori kontrolleri', async ({ open, errors }) =>
 
   await page.addSongs();
   const all = await names();
-  assert.equal(await page.locator('.track-row button:not(.idx-btn)').count(), 0, 'satırda düğme yok'); assert.equal(await page.locator('#libraryNote').innerText(), ''); assert.ok(await page.locator('#groupBack').isVisible());
+  assert.equal(await page.locator('.track-row button:not(.idx-btn)').count(), 0, 'satırda düğme yok'); assert.equal(await page.locator('#libraryLayout').isVisible(), false, 'grup sayfasında görünüm düğmesi yok'); assert.ok(await page.locator('#groupBack').isVisible());
   const edit = async (index, kind, artist) => {
     await menu(page.locator('.track-row').nth(index), 'edit');
     if (kind) await page.locator('.kind-choice button', { hasText: kind }).tap();

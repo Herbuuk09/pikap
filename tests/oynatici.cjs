@@ -86,7 +86,7 @@ const port = 5298;
     await page.waitForFunction(() => !document.getElementById('audio').paused && document.getElementById('audio').volume === 1);
 
     // Kesintisiz geçiş kapalıyken parça biterken ses kısılır, sonra sıradaki başlar (açık hâli tests/ses.cjs'te)
-    await page.evaluate(() => PikapPlayback.open()); await page.tap('.set-crossfade'); await page.tap('.stats-close');
+    await page.evaluate(() => PikapPlayback.open()); await page.waitForTimeout(150); await page.tap('.set-crossfade'); assert.equal(await page.evaluate(() => PikapPlayback.crossfade()), false, 'hızlı kaydırmadan sonraki ilk dokunuş kaybolmaz'); await page.tap('.stats-close');
     await time(17.5);
     await page.waitForFunction(() => { const { volume, currentTime } = document.getElementById('audio'); return currentTime > 18 && currentTime < 19.5 && volume < .3 && volume > 0; });
     await page.waitForFunction(old => document.getElementById('trackTitle').textContent !== old, first);
@@ -162,7 +162,7 @@ const port = 5298;
 
     // Ses ayarı ve görsel yeniden açılınca durur
     await page.tap('#playerClose'); await page.locator('.mobile-nav button').first().tap();
-    await page.tap('#accountBtn'); await page.waitForTimeout(200); await shot('p-5-hesap');
+    await page.tap('#accountBtn'); await page.tap('.drawer-profile'); await page.waitForTimeout(200); await shot('p-5-hesap');
     await page.tap('.account-sound'); await page.tap('.set-normalize');
     assert.equal(await page.locator('.set-normalize').getAttribute('aria-checked'), 'false');
     await page.reload();

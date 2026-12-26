@@ -16,7 +16,26 @@ body{margin:0;height:100vh;display:grid;place-items:center;background:#0b0907}
 iframe{width:min(390px,100vw);height:min(844px,100vh);border:0;border-radius:24px;box-shadow:0 0 0 1px #3a3126}
 </style><iframe src="/uygulama.html" allow="autoplay" title="Pikap telefon önizlemesi"></iframe></html>`;
 
+// Testler tek tonlu, kısa sesleri ölçer; önizlemede ise ekolayzer duyulsun diye bas, akor ve zil içeren küçük bir ezgi çalar.
+const testing = Boolean(process.env.PIKAP_PORT);
+function melody(root) {
+  const rate = 32000, count = rate * 20, wav = Buffer.alloc(44 + count * 2), beat = .5;
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + count * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(count * 2, 40);
+  const wave = (note, time) => Math.sin(2 * Math.PI * root * 2 ** (note / 12) * time), chords = [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], tune = [12, 16, 19, 16, 24, 19, 16, 14];
+  for (let i = 0; i < count; i++) {
+    const time = i / rate, step = Math.floor(time / beat), into = time % beat, half = time % (beat / 2), chord = chords[Math.floor(step / 4) % 4];
+    const bass = (wave(chord[0] - 24, time) + .5 * wave(chord[0] - 12, time)) * Math.exp(-into * 3) * .28;
+    const pad = chord.reduce((sum, note) => sum + wave(note, time), 0) * .05;
+    const lead = (wave(tune[step % 8], time) + .3 * wave(tune[step % 8] + 12, time)) * Math.exp(-into * 5) * .14;
+    const hat = (Math.random() * 2 - 1) * Math.exp(-half * 60) * .12;
+    wav.writeInt16LE(Math.round((bass + pad + lead + hat) * Math.min(1, into * 200 + .2) * 32000), 44 + i * 2);
+  }
+  return wav;
+}
 function tone(frequency) {
+  if (!testing) return melody(frequency);
   const rate = 8000, samples = rate * 20, wav = Buffer.alloc(44 + samples, 128);
   wav.write('RIFF', 0); wav.writeUInt32LE(36 + samples, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
   wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate, 28);

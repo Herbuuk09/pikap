@@ -5,7 +5,7 @@
   const store = window.PikapStorage.table('pikap-sozler', 'sozler'); // Şarkının fileKey'i → metin; boşsa kullanıcı kaldırmıştır
   const MAX = 1024 * 1024;
   const texts = new Map();
-  let track = null, shown = null, lines = [], active = -1, touched = 0, readId = 0, reading = null;
+  let track = null, shown = null, lines = [], active = -1, touched = 0, atRecord = false, readId = 0, reading = null;
   const deck = document.getElementById('deck'), section = document.getElementById('lyrics'), body = section.querySelector('.lyrics-body');
 
   const ready = store.all().then(saved => saved.forEach(([key, text]) => texts.set(key, text)), error => console.warn('Sözler açılamadı', error));
@@ -168,6 +168,7 @@
   }
 
   function show(next) {
+    if (next?.fileKey !== track?.fileKey) atRecord = false;
     track = next || null;
     if (syncJob) { if (syncJob.fileKey === track?.fileKey) syncJob.draw(); else syncJob.close(); }
     render();
@@ -188,7 +189,8 @@
     if (!isTimed(tidy)) findLater(song); // Zamanlısı varsa dosyadaki düz sözün yerine geçer.
   }
 
-  // Söylenen satırı parlatır. Kullanıcı sözleri okuyorsa ve elini çektiyse satırı ortada tutar.
+  // Söylenen satırı parlatır ve sözleri şarkıyla birlikte kaydırır. En üstteyken plak, satır ekranın altına yaklaşana kadar yerinde kalır.
+  // Kullanıcı kaydırıyorsa ya da plağı görmek için yukarı çıktıysa (atRecord) karışmaz.
   function time(now) {
     if (lines[0]?.time === undefined) return;
     let index = lines.length - 1;
@@ -200,7 +202,8 @@
     if (!row) return;
     row.classList.add('active');
     const view = deck.getBoundingClientRect(), place = row.getBoundingClientRect();
-    if (deck.scrollTop < 40 || Date.now() - touched < 4000 || !document.body.classList.contains('player-open')) return;
+    if (Date.now() - touched < 4000 || !document.body.classList.contains('player-open')) return;
+    if (deck.scrollTop < 40 && (atRecord || place.bottom < view.bottom - 24)) return;
     deck.scrollBy({ top: place.top + place.height / 2 - view.top - view.height * .4, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
@@ -304,10 +307,12 @@
   }
 
   section.querySelector('.lyrics-edit').onclick = edit;
-  ['touchstart', 'touchmove', 'wheel'].forEach(type => deck.addEventListener(type, () => { touched = Date.now(); }, { passive: true }));
+  ['touchmove', 'wheel'].forEach(type => deck.addEventListener(type, () => { touched = Date.now(); }, { passive: true }));
+  deck.addEventListener('scroll', () => { if (Date.now() - touched < 4000) atRecord = deck.scrollTop < 40; }, { passive: true });
 
   window.PikapLyrics = Object.freeze({
     show, time, found, searched,
+    opened() { touched = 0; atRecord = false; }, // Oynatıcı en üstten açıldı
     isOnline: () => online,
     setOnline(value) { online = value; storageSet('online-lyrics', value); },
     syncing: () => Boolean(syncJob),

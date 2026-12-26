@@ -29,7 +29,7 @@
     // Şifre buluta gitmez; geri yükleyen kişi yenisini koyar.
     if (storage.account) storage.account = JSON.stringify({ ...JSON.parse(storage.account), password: null });
     delete storage.equalizer; // Her telefonda ayrıca denenmesi gerekir.
-    return JSON.stringify({ format: 1, created: Date.now(), songs, storage, images: window.PikapImages.all(), lyrics: await window.PikapLyrics.all() });
+    return JSON.stringify({ format: 1, created: Date.now(), songs, storage, images: window.PikapImages.all(), lyrics: await window.PikapLyrics.all(), profiles: await window.PikapProfiles.collect() });
   }
 
   async function open() {
@@ -113,11 +113,12 @@
       const others = (await storageGet(CATALOG) || []).filter(song => !known.has(key(song)));
       storage[CATALOG] = JSON.stringify([...songs, ...others]);
       storage[LAST] = JSON.stringify(chosen.created);
-      const { equalizer, account } = snapshot();
-      if (account) storage.account = account; // Bu telefonun şifresi ve girişi korunur.
+      const { equalizer } = snapshot();
       if (equalizer) storage.equalizer = equalizer; else delete storage.equalizer;
       await window.PikapImages.add(chosen.images || {});
       await window.PikapLyrics.add(chosen.lyrics || {});
+      const account = await window.PikapProfiles.restore(chosen.profiles, storage);
+      if (account) storage.account = account; // Bu telefonun şifresi ve girişi korunur.
       replaceAll(storage);
       window.PikapNative.reload();
     } catch (error) {

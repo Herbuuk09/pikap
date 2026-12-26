@@ -6,13 +6,15 @@
   const PERSON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>';
   const DISCS = ['#c9982e', '#b0532f', '#7d8a4a', '#4f7f86'];
   let plain = false; // Hesap sayfasında plak yerine yalnızca yuvarlak fotoğraf
+  let since = 0; // Sonradan eklenen profilin başlangıcı
   let name = '', picture = ''; // picture: fotoğraf (data:), 'disc:0' gibi hazır plak ya da boş (adın ilk harfi)
 
   function greeting(hour = new Date().getHours()) {
     const text = hour < 5 || hour >= 23 ? T`İyi geceler` : hour < 12 ? T`Günaydın` : hour < 18 ? T`İyi günler` : T`İyi akşamlar`;
     return `${text}${name && ` ${name}`}!`;
   }
-  function fillAvatar(node) {
+  function fillAvatar(node, who = { name, picture }) {
+    const { name, picture } = who;
     const disc = DISCS[picture.slice(5)] && picture.startsWith('disc:');
     node.style.backgroundImage = picture && !disc ? `url("${picture}")` : '';
     node.style.setProperty('--disc', disc ? DISCS[picture.slice(5)] : '');
@@ -94,15 +96,15 @@
   // Hesap sayfası: ortasında kullanıcının fotoğrafı olan dönen plak, dinleme özeti ve dört kutu. Kutuların pencereleri sayfanın üstünde açılır.
   function open() {
     if (document.querySelector('.account-card')) return;
-    const { trackCount, groupCount, seconds, since } = window.PikapPlayer.summary();
+    const { trackCount, groupCount, seconds, since: first } = window.PikapPlayer.summary(), start = since || first;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay account-overlay';
     overlay.innerHTML = `<div class="account-card" role="dialog" aria-label="${T`Hesap`}">
       <div class="stats-head"><h2>${T`Hesap`}</h2><button type="button" class="stats-close" aria-label="${T`Kapat`}">✕</button></div>
       <button type="button" class="account-record" aria-label="${T`Profil fotoğrafı`}" aria-expanded="false"><span class="account-disc"><span class="avatar"></span></span><i>${svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')}</i></button>
       <div class="account-pictures"></div>
-      <button type="button" class="account-name" aria-label="${T`Kullanıcı adını değiştir`}"><b></b>${svg('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>')}</button>
-      <form class="account-rename" hidden><input class="group-modal-input" type="text" aria-label="${T`Kullanıcı adı`}" placeholder="${T`Kullanıcı adı`}" autocomplete="off"><button class="modal-btn modal-btn-primary">${T`Kaydet`}</button><p class="field-error" role="alert"></p></form>
+      <label class="account-name"><span class="name-fit"><input type="text" size="1" aria-label="${T`Kullanıcı adı`}" placeholder="${T`Adını yaz`}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></span>${svg('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>')}</label>
+      <p class="field-error" role="alert"></p>
       <p class="account-since"></p>
       <div class="account-stats"><span><b>${trackCount}</b>${one(trackCount, 'song') || T`parça`}</span><span><b>${duration(seconds)}</b>${T`dinledin`}</span><span><b>${groupCount}</b>${one(groupCount, 'playlist') || T`liste`}</span></div>
       <div class="account-tiles">
@@ -115,8 +117,9 @@
     </div>`;
     const part = selector => overlay.querySelector(selector);
     const close = () => overlay.remove();
-    const avatar = part('.avatar'), record = part('.account-record'), rename = part('.account-rename'), input = part('input'), title = part('.account-name');
-    const show = () => { fillAvatar(avatar); record.classList.toggle('plain', plain); title.querySelector('b').textContent = name || T`Adını yaz`; };
+    const avatar = part('.avatar'), record = part('.account-record'), input = part('.account-name input');
+    const fit = () => { input.parentElement.dataset.text = input.value || input.placeholder; }; // Kutu yazı kadar geniştir; kalem adın hemen sağında durur.
+    const show = () => { fillAvatar(avatar); record.classList.toggle('plain', plain); if (document.activeElement !== input) { input.value = name; fit(); } };
     show();
     part('.stats-close').onclick = close;
     record.onclick = () => {
@@ -124,18 +127,21 @@
       box.replaceChildren(...(opened ? [pictures(show), styles(show)] : []));
       record.setAttribute('aria-expanded', String(opened));
     };
-    const editName = on => { rename.hidden = !on; title.hidden = on; part('.field-error').textContent = ''; };
-    title.onclick = () => { editName(true); input.value = name; input.focus(); };
-    rename.onsubmit = event => {
-      event.preventDefault();
+    // Ad yerinde düzenlenir ve yazdıkça kaydedilir; geçersiz bırakılırsa eskisine döner.
+    input.oninput = () => {
+      fit();
+      const error = window.PikapWelcome.nameError(input.value);
+      part('.field-error').textContent = [...input.value.trim()].length > 2 ? error : ''; // Yazarken yalnızca uzun ad uyarılır.
+      if (!error) { set({ name: input.value.trim().replace(/\s+/g, ' ') }); fillAvatar(avatar); }
+    };
+    input.onkeydown = event => {
+      if (event.key !== 'Enter') return;
       const error = window.PikapWelcome.nameError(input.value);
       part('.field-error').textContent = error;
-      if (error) { input.focus(); return; }
-      set({ name: input.value.trim().replace(/\s+/g, ' ') });
-      show();
-      editName(false);
+      if (!error) input.blur();
     };
-    part('.account-since').textContent = since ? T`Standart üyelik (${new Date(since).toLocaleDateString(PikapText.language, { month: 'long', year: 'numeric' })})` : '';
+    input.onblur = () => { part('.field-error').textContent = ''; show(); };
+    part('.account-since').textContent = start ? T`Standart üyelik (${new Date(start).toLocaleDateString(PikapText.language, { month: 'long', year: 'numeric' })})` : '';
     part('.account-look').onclick = () => window.PikapWelcome.openLook();
     part('.account-sound').onclick = () => window.PikapPlayback.open();
     part('.account-backup').onclick = () => window.PikapBackup.open();
@@ -143,6 +149,103 @@
     part('.account-signout').onclick = () => window.PikapWelcome.signOut();
     document.body.append(overlay);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) overlay.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+
+  // Soldan açılan panel: profil, öteki profiller, istatistikler ve ayarlar. Sağındaki boşluğa dokununca ya da sola kaydırınca kapanır.
+  async function openDrawer() {
+    if (document.querySelector('.drawer')) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay drawer-overlay';
+    overlay.innerHTML = `<aside class="drawer" role="dialog" aria-label="${T`Menü`}">
+      <button type="button" class="drawer-profile"><span class="avatar"></span><span><b></b><small>${T`Hesabını gör`}</small></span></button>
+      <div class="drawer-others"></div>
+      <button type="button" class="drawer-row drawer-add">${svg('<path d="M12 5v14M5 12h14"/>')}${T`Profil ekle`}</button>
+      <hr>
+      <button type="button" class="drawer-row drawer-stats">${svg('<path d="M5 20v-7M12 20V4M19 20v-10"/>')}${T`İstatistikler`}</button>
+      <button type="button" class="drawer-row drawer-settings">${svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>')}${T`Ayarlar`}</button>
+    </aside>`;
+    const part = selector => overlay.querySelector(selector), drawer = part('.drawer'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let closing = false, offset = 0, drag = null, dragged = false;
+    function close() {
+      if (closing) return;
+      closing = true;
+      if (still) { overlay.remove(); return; }
+      overlay.style.pointerEvents = 'none';
+      drawer.animate([{ transform: `translateX(${offset}px)` }, { transform: 'translateX(-105%)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+      overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = () => overlay.remove();
+    }
+    const leave = action => () => { overlay.remove(); action(); };
+    overlay.onclick = event => { if (event.target === overlay) close(); };
+    fillAvatar(part('.avatar'));
+    part('.drawer-profile b').textContent = name || T`Adını yaz`;
+    part('.drawer-profile').onclick = leave(open);
+    part('.drawer-stats').onclick = leave(() => window.PikapPlayer.openStats());
+    part('.drawer-settings').onclick = leave(() => openSettings(() => {}));
+    part('.drawer-add').onclick = () => window.PikapProfiles.add().catch(profileError);
+    overlay.addEventListener('pointerdown', event => { dragged = false; if (event.isPrimary) drag = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp }; });
+    overlay.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      const x = event.clientX - drag.x;
+      if (!dragged) {
+        if (Math.abs(x) < 10 || Math.abs(x) < Math.abs(event.clientY - drag.y)) return;
+        dragged = true;
+        overlay.setPointerCapture(event.pointerId);
+      }
+      offset = Math.min(0, x);
+      drawer.style.transform = `translateX(${offset}px)`;
+    });
+    const end = event => {
+      if (drag?.id !== event.pointerId) return;
+      const speed = offset / Math.max(1, event.timeStamp - drag.at);
+      drag = null;
+      if (!dragged) return;
+      if (event.type === 'pointerup' && (offset < -70 || offset < -20 && speed < -.4)) { close(); return; }
+      drawer.style.transform = '';
+      if (!still) drawer.animate([{ transform: `translateX(${offset}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+      offset = 0;
+    };
+    overlay.addEventListener('touchmove', event => { if (dragged && event.cancelable) event.preventDefault(); }, { passive: false }); // Sonraki dokunuş yutulmasın.
+    overlay.addEventListener('pointerup', end);
+    overlay.addEventListener('pointercancel', end);
+    overlay.addEventListener('click', event => { if (dragged && event.isTrusted) { event.stopPropagation(); dragged = false; } }, true);
+    document.body.append(overlay);
+    if (!still) {
+      drawer.animate([{ transform: 'translateX(-105%)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)' });
+      overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    }
+    part('.drawer-others').append(...await otherProfiles());
+  }
+  const profileError = error => {
+    console.warn('Profil değiştirilemedi', error);
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = T`Profil değiştirilemedi. Telefonda boş yer aç.`;
+    document.body.append(toast);
+    setTimeout(() => toast.remove(), 4500);
+  };
+  // Açık olmayan profiller; dokununca o profile geçilir. Giriş ekranı da kullanır.
+  async function otherProfiles() {
+    return (await window.PikapProfiles.list().catch(() => [])).map(profile => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'drawer-row profile-row';
+      button.innerHTML = `<span class="avatar"></span><b></b>${profile.locked ? svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') : ''}`;
+      fillAvatar(button.firstChild, profile);
+      button.querySelector('b').textContent = profile.name;
+      button.onclick = () => window.PikapProfiles.switchTo(profile.id).catch(profileError);
+      return button;
+    });
+  }
+  function askDeleteProfile() {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal-card delete-profile" role="dialog"><p class="modal-message"></p><div class="modal-actions"><button class="modal-btn modal-btn-secondary">${T`Vazgeç`}</button><button class="modal-btn modal-btn-primary">${T`Profili sil`}</button></div></div>`;
+    overlay.querySelector('p').textContent = T`"${name}" profili silinsin mi? Listeleri, istatistikleri ve ayarları geri gelmez. Şarkı dosyaların silinmez.`;
+    overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
+    overlay.querySelector('.modal-btn-secondary').onclick = () => overlay.remove();
+    overlay.querySelector('.modal-btn-primary').onclick = () => window.PikapProfiles.removeCurrent().catch(profileError);
+    document.body.append(overlay);
   }
 
   function openSettings(closePage) {
@@ -154,8 +257,11 @@
       <div class="account-language"><span>${T`Dil`}</span><div class="language-chips" role="group" aria-label="${T`Dil`}"><button type="button" class="range-chip" data-language="tr">Türkçe</button><button type="button" class="range-chip" data-language="en">English</button></div></div>
       <button type="button" class="account-widget">${T`Ana ekrana widget ekle`}<span>${T`Çalan parça ve düğmeler`}</span></button>
       <button type="button" class="account-update">${T`Güncellemeleri denetle`}<span></span></button>
+      <button type="button" class="account-delete" hidden>${T`Bu profili sil`}</button>
     </div>`;
     const close = () => overlay.remove();
+    window.PikapProfiles.list().then(list => { overlay.querySelector('.account-delete').hidden = !list.length; }, () => {});
+    overlay.querySelector('.account-delete').onclick = () => { close(); askDeleteProfile(); };
     overlay.onclick = event => { if (event.target === overlay) close(); };
     overlay.querySelector('.stats-close').onclick = close;
     overlay.querySelector('.account-login').onclick = () => { close(); window.PikapWelcome.openLogin(); };
@@ -193,9 +299,10 @@
     if (typeof saved?.name === 'string') name = [...saved.name].slice(0, 20).join('');
     if (typeof saved?.picture === 'string' && /^(disc:[0-3]|data:image\/[a-z]+;base64,[\w+/=]+)$/.test(saved.picture)) picture = saved.picture;
   });
-  window.PikapAccount = Object.freeze({ greeting, updateChecked, ready, set, pictures, fill: fillAvatar, get: () => ({ name, picture }) });
+  storageGet('profile-since').then(time => { if (Number.isFinite(time)) since = time; });
+  window.PikapAccount = Object.freeze({ greeting, otherProfiles, updateChecked, ready, set, pictures, fill: fillAvatar, get: () => ({ name, picture }) });
   document.addEventListener('DOMContentLoaded', async () => {
-    document.getElementById('accountBtn').onclick = open;
+    document.getElementById('accountBtn').onclick = openDrawer;
     await ready;
     refresh();
   });

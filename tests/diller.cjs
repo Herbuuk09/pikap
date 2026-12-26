@@ -99,12 +99,13 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     await page.tap('#groupDetailsBtn'); await page.fill('#detailName', ''); await page.tap('.details-card .modal-btn-primary'); await check('ayrintilar'); await page.fill('#detailName', 'B'); await page.fill('#detailNote', 'C'); await page.tap('.details-card .modal-btn-primary');
     await page.tap('#groupMoreBtn'); await check('grup-menusu'); await page.tap('.menu-remove'); await check('liste-sil'); await page.locator('.modal-btn-primary').tap();
     await nav(0); await page.evaluate(() => PikapPlayer.openStats()); await check('istatistik'); await closeAll(page);
-    await nav(1); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await back(); await page.tap('.kind-podcast'); await check('podcast-yok'); await back(); await page.tap('.kind-song'); await check('tum-sarkilar'); await back(); await page.tap('.kind-book'); await check('tum-kitaplar'); await back(); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
+    await nav(2); await page.tap('#libraryLayout'); await check('kitaplik-liste'); await page.tap('#libraryLayout');
+    await nav(1); await page.tap('#searchInput'); await check('son-arananlar'); await back(); await check('ara'); await page.tap('.kind-music'); await check('muzikler'); await back(); await page.tap('.kind-podcast'); await check('podcast-yok'); await back(); await page.tap('.kind-song'); await check('tum-sarkilar'); await back(); await page.tap('.kind-book'); await check('tum-kitaplar'); await back(); await page.fill('#searchInput', 'zzz'); await check('sonuc-yok'); await page.fill('#searchInput', 'DENEME SESI 2'); await page.waitForTimeout(200);
     assert.equal(await page.locator('.track-row').count(), 1, 'aramada büyük/küçük ve ı/i farkı yok');
     await nav(0);
     await page.tap('.groups .group-tile:nth-child(2) > button:first-child'); await nav(0);
 
-    await page.tap('#accountBtn'); await check('hesap');
+    await page.tap('#accountBtn'); await check('panel'); await page.tap('.drawer-profile'); await check('hesap');
     await page.tap('.account-look'); await check('gorunum'); await back(); await account(page, 'signout'); await check('cikis'); await back(); await account(page, 'login'); await check('sifre-ve-giris'); await back(); await page.tap('.account-record'); await page.tap('.account-name'); await check('profil'); await page.tap('.account-settings'); await check('ayarlar'); await back();
     await page.tap('.account-sound'); await check('ses-ayarlari'); await back();
     await account(page, 'update'); await check('guncelleme'); await page.waitForTimeout(200); await check('guncel');
@@ -128,7 +129,7 @@ require('./ortak.cjs')(5296, 'Dil kontrolleri', async ({ open, errors }) => {
     // Küçük ekranda da sığar
     await closeAll(page);
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.tap('#accountBtn'); await check('kucuk-hesap');
+    await page.tap('#accountBtn'); await page.tap('.drawer-profile'); await check('kucuk-hesap');
     await page.locator('.account-signout').scrollIntoViewIfNeeded(); await check('kucuk-hesap-alt');
     assert.equal(await page.evaluate(() => { const box = document.querySelector('.account-overlay'), end = document.querySelector('.account-signout').getBoundingClientRect(); return box.scrollWidth === box.clientWidth && end.top >= 0 && end.bottom <= innerHeight; }), true, 'hesap sayfası kaydırınca sonuna kadar görünür');
     await back(); await page.tap('.last-info b'); await page.tap('#eqBtn'); await check('kucuk-ekolayzer'); await back();

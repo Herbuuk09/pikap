@@ -46,7 +46,7 @@ module.exports = async function run(port, name, test) {
 
 // Hesap sayfasını (kapalıysa) açar ve içindekine dokunur: look, sound, backup, settings, signout ya da Ayarlar'daki login, widget, update
 module.exports.account = async (page, item) => {
-  if (!await page.locator('.account-card').count()) await page.tap('#accountBtn');
+  if (!await page.locator('.account-card').count()) { await page.tap('#accountBtn'); await page.tap('.drawer-profile'); }
   if (['login', 'widget', 'update'].includes(item) && !await page.locator('.settings-card').count()) await page.tap('.account-settings');
   if (item) await page.tap(`.account-${item}`);
 };

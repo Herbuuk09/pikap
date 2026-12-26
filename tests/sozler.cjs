@@ -46,10 +46,18 @@ require('./ortak.cjs')(5236, 'Söz kontrolleri', async ({ open, errors }) => {
   await pick('ses.lrc', lrc);
   await page.tap('.lyrics-card .edit-save-btn'); await saved();
   assert.equal((await rows()).length, 19);
-  await page.evaluate(() => { document.getElementById('deck').scrollTop = 0; PikapPlayer.seek(6.1); });
+  await page.evaluate(() => { PikapPlayer.seek(.1); PikapLyrics.opened(); document.getElementById('deck').scrollTo({ top: 0, behavior: 'instant' }); });
+  await page.waitForFunction(() => /^Başlangıç/.test(document.querySelector('.lyrics-body .active')?.textContent));
+  assert.equal(await page.locator('#deck').evaluate(deck => deck.scrollTop), 0, 'satır görünürken plak yerinde kalır');
+  await page.evaluate(() => PikapPlayer.seek(6.1));
   await page.waitForFunction(() => /^Satır [67]$/.test(document.querySelector('.lyrics-body .active')?.textContent));
-  assert.equal(await page.locator('#deck').evaluate(deck => deck.scrollTop), 0, 'en üstteyken plak yerinde kalır');
-  await page.shot('s-3-ust');
+  await page.waitForTimeout(900); await page.shot('s-3-ust');
+  const middle = await page.locator('.lyrics-body .active').boundingBox();
+  assert.ok(middle.y > 150 && middle.y < 550, `elle kaydırmadan sözler şarkıyla kayar: ${middle.y}`);
+  // Plağı görmek için yukarı çıkınca geri çekilmez
+  await page.evaluate(() => new Promise(done => document.getElementById('deck').addEventListener('scrollend', done, { once: true }))); // Süren kayma tekerleği yutar; parmak ise onu durdurur.
+  await page.mouse.move(195, 300); await page.mouse.wheel(0, -2000); await page.waitForTimeout(5600);
+  assert.equal(await page.locator('#deck').evaluate(deck => deck.scrollTop), 0, 'kullanıcı plağa çıktıysa orada kalır');
   await page.mouse.move(195, 300); await page.mouse.wheel(0, 420); await page.waitForTimeout(300);
   assert.ok(await page.locator('#deck').evaluate(deck => deck.scrollTop) > 100, 'kaydırınca sözler açılır');
   await page.shot('s-4-sozler');

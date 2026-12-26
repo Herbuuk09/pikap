@@ -12,6 +12,7 @@
 <script src="js/i18n.js" defer></script>
 <script src="js/storage.js" defer></script>
 <script src="js/bubble.js" defer></script>
+<script src="js/profiles.js" defer></script>
 <script src="js/images.js" defer></script>
 <script src="js/lyrics.js" defer></script>
 <script src="js/equalizer.js" defer></script>
@@ -115,15 +116,14 @@
         <button class="icon-btn" id="groupBack" aria-label="Geri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <span id="groupCover" hidden></span>
         <h1 id="viewTitle">Ana Sayfa</h1>
+        <button class="icon-btn" id="libraryLayout" hidden></button>
       </div>
       <div class="account-row">
         <button class="avatar" id="accountBtn" aria-label="Hesap"></button>
         <div class="kind-chips" id="kindChips" role="group" aria-label="Kategori"></div>
         <div class="search-row">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z"/></svg>
-          <input type="text" id="searchInput" aria-label="Parça ara" placeholder="Parça ara...">
+          <input type="text" id="searchInput" aria-label="Parça ara" placeholder="Parça ara..."><button id="searchClear" class="search-clear" aria-label="Aramayı temizle" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
-        <p class="library-note" id="libraryNote"></p>
       </div>
 
       <div class="selection-bar" id="selectionBar">

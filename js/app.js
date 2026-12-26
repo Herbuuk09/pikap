@@ -24,8 +24,9 @@
   const playlistEl = document.getElementById('playlist');
   const emptyState = document.getElementById('emptyState');
   const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
   const kindChips = document.getElementById('kindChips');
-  const libraryNote = document.getElementById('libraryNote');
+  const libraryLayout = document.getElementById('libraryLayout');
   const groupBack = document.getElementById('groupBack');
   const persistNote = document.getElementById('persistNote');
   const selectionBar = document.getElementById('selectionBar');
@@ -55,6 +56,9 @@
   let selectedTrackIds = new Set();
   let suppressNextClick = false;
   let searchTimer;
+  let searching = false;     // Arama kutusuna dokunuldu: kutuların yerinde son arananlar durur
+  let recentSearches = [];   // Aramadan açılan parçaların anahtarları, en yenisi başta
+  let suggestedIds = [];
   let savedMembershipByFileKey = {};
   const groupImages = new Map(); // Grup → küçük görsel (data: adresi)
   let libraryReady;
@@ -200,13 +204,14 @@
     chip.onclick = () => { homeFilter = chip.dataset.filter; setView('home'); };
     kindChips.append(chip);
   });
-  // Arama sayfasındaki kutular: dokununca o kategorinin sayfası açılır ("Tüm Şarkılar") ve arama onun içinde yapılır.
-  const kindBoxes = document.createElement('div');
-  kindBoxes.className = 'kind-boxes';
-  KINDS.forEach(kind => {
-    const box = document.createElement('button');
+  // ---------- Ara sayfası ----------
+  // Kutuya dokununca o kategorinin sayfası açılır ("Tüm Şarkılar") ve arama onun içinde yapılır.
+  function kindBox(kind) {
+    const box = document.createElement('button'), list = tracks.filter(track => isInGroup(track, `kind:${kind.id}`));
     box.className = `kind-box kind-${kind.id}`;
     box.innerHTML = `<span><b>${kind.many}</b><small></small></span>${kindIcon(kind)}`;
+    box.querySelector('small').textContent = kind.id === 'music'
+      ? T`${new Set(list.map(track => track.artist).filter(Boolean)).size} sanatçı` : T`${list.length} parça`;
     box.onclick = () => {
       currentFilter = `kind:${kind.id}`;
       selectedTrackIds.clear();
@@ -214,16 +219,37 @@
       renderPlaylist();
       playlistEl.scrollTop = 0;
     };
-    kindBoxes.append(box);
-  });
-  function renderKindBoxes() {
-    kindBoxes.classList.toggle('compact', Boolean(searchQuery));
-    KINDS.forEach((kind, index) => {
-      const box = kindBoxes.children[index], list = tracks.filter(track => isInGroup(track, `kind:${kind.id}`));
-      box.querySelector('small').textContent = kind.id === 'music'
-        ? T`${new Set(list.map(track => track.artist).filter(Boolean)).size} sanatçı` : T`${list.length} parça`;
-    });
-    return kindBoxes;
+    return box;
+  }
+  const searchTop = document.createElement('div');
+  searchTop.innerHTML = `<div class="kind-boxes"></div><section class="home-top"><h2>${T`Şunları mı arıyorsun?`}</h2><div class="shelf"></div></section>`;
+  const kindBoxes = searchTop.querySelector('.kind-boxes'), suggestions = searchTop.querySelector('.shelf');
+  function suggest() {
+    const pool = tracks.map(track => track.id);
+    suggestedIds = Array.from({ length: Math.min(8, pool.length) }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  }
+  function renderSearchTop() {
+    if (!suggestedIds.some(getTrackById)) suggest();
+    fillShelf(suggestions, suggestedIds.map(getTrackById).filter(Boolean), track => track.artist);
+    kindBoxes.replaceChildren(...KINDS.map(kindBox));
+    return searchTop;
+  }
+  // Aramadan açılan son parçalar
+  const recentSearch = document.createElement('div');
+  recentSearch.className = 'recent-search';
+  recentSearch.innerHTML = `<div class="recent-head"><h2>${T`Son arananlar`}</h2><button>${T`Temizle`}</button></div><p>${T`Arayıp açtığın parçalar burada görünecek.`}</p><div class="track-part"></div>`;
+  recentSearch.querySelector('button').onclick = () => { recentSearches = []; storageSet('recent-searches', recentSearches); renderPlaylist(); };
+  function renderRecentSearch() {
+    const list = recentSearches.map(key => tracks.find(track => track.fileKey === key)).filter(Boolean);
+    recentSearch.querySelector('button').hidden = !list.length;
+    recentSearch.querySelector('p').hidden = Boolean(list.length);
+    recentSearch.lastChild.replaceChildren(trackRows(list, 0, list.length));
+    return recentSearch;
+  }
+  function rememberSearch(track) {
+    recentSearches = [track.fileKey, ...recentSearches.filter(key => key !== track.fileKey)].slice(0, 12);
+    storageSet('recent-searches', recentSearches);
+    if (recentSearch.isConnected) renderPlaylist();
   }
   document.getElementById('selectionKindBtn').onclick = () => {
     const chosen = tracks.filter(track => selectedTrackIds.has(track.id));
@@ -248,6 +274,9 @@
     activeView = view;
     currentFilter = view === 'library' ? group : view === 'home' ? homeFilter : 'all';
     searchQuery = searchInput.value = '';
+    searching = false;
+    searchInput.blur();
+    if (view === 'search') suggest();
     clearTimeout(searchTimer);
     selectedTrackIds.clear();
     closeAllPopovers();
@@ -317,14 +346,15 @@
     groupCover.style.backgroundImage = cover ? `url("${cover}")` : '';
     document.getElementById('groupNote').textContent = own?.note || '';
     const kind = openKind();
-    groupBack.hidden = !group && !kind;
+    groupBack.hidden = !group && !kind && !(activeView === 'search' && searching);
+    searchClear.hidden = !searchInput.value;
     searchInput.placeholder = kind ? T`${kind.many} içinde ara...` : T`Parça ara...`;
     if (activeView === 'search') document.getElementById('viewTitle').textContent = kind ? kind.all : T`Ara`;
+    libraryLayout.hidden = activeView !== 'library' || Boolean(group);
     if (activeView !== 'library') return;
     document.getElementById('viewTitle').textContent = group ? group.name : T`Kitaplığın`;
-    libraryNote.textContent = group ? '' : T`${playlists.length + 1} liste`;
   }
-  groupBack.onclick = () => { if (openKind()) setView('search'); else library.openLibrary(); };
+  groupBack.onclick = () => { if (activeView === 'search') setView('search'); else library.openLibrary(); };
   function askDeleteGroup(group) {
     showConfirmModal(T`"${group.name}" listesini silmek istiyor musunuz?`, () => {
       playlists = playlists.filter(item => item.id !== group.id);
@@ -737,8 +767,7 @@
   function renderPlaylist() {
     const filtered = getFilteredTracks();
     renderHead();
-    // Aramada kategori kutuları durur; yazarken tek satıra küçülüp sonuçlara yer açar.
-    const above = activeView === 'search' && currentFilter === 'all' ? [renderKindBoxes()] : [];
+    const searchHome = activeView === 'search' && currentFilter === 'all', typed = Boolean(searchQuery.trim());
 
     if (activeView === 'library' && currentFilter === 'all') {
       renderGroups();
@@ -748,15 +777,15 @@
       return;
     }
     if (tracks.length === 0) {
-      playlistEl.replaceChildren(...above, ...(ownGroup() ? [] : [emptyState]));
+      playlistEl.replaceChildren(...(searchHome && !typed ? [renderSearchTop()] : []), ...(ownGroup() ? [] : [emptyState]));
       updateNavButtons();
       updateSelectionUI();
       return;
     }
     // Ana sayfada kartlar ve raflar, aramada kutular: parçalar kategori seçilince ya da yazınca listelenir.
-    if (currentFilter === 'all' && (activeView === 'home' || !searchQuery.trim())) {
+    if (currentFilter === 'all' && (activeView === 'home' || !typed)) {
       if (activeView === 'home') renderHome();
-      playlistEl.replaceChildren(activeView === 'home' ? homeTop : kindBoxes);
+      playlistEl.replaceChildren(activeView === 'home' ? homeTop : searching ? renderRecentSearch() : renderSearchTop());
       updateNavButtons();
       updateSelectionUI();
       return;
@@ -765,7 +794,7 @@
       const msg = document.createElement('div');
       msg.className = 'empty-state';
       msg.textContent = searchQuery ? T`Eşleşen parça bulunamadı.` : T`Burada henüz bir şey yok. Parçaya uzun basıp kategorisini değiştirebilirsin.`;
-      playlistEl.replaceChildren(...above, ...(ownGroup() ? [] : [msg]));
+      playlistEl.replaceChildren(...(ownGroup() ? [] : [msg]), ...(searchHome && recentSearches.length ? [renderRecentSearch()] : []));
       updateNavButtons();
       updateSelectionUI();
       return;
@@ -782,7 +811,7 @@
       else { part.style.height = `${(end - start) * ROW_HEIGHT}px`; chunkWatcher.observe(part); }
       parts.push(part);
     }
-    playlistEl.replaceChildren(...above, listHead, ...parts);
+    playlistEl.replaceChildren(listHead, ...parts);
     movePlayingBubble();
     updateNavButtons();
     updateSelectionUI();
@@ -886,6 +915,7 @@
       updateNavButtons();
       if (stopped()) playAudio();
     }
+    if (activeView === 'search' && (searching || searchQuery.trim())) rememberSearch(getTrackById(id));
     library.openPlayer();
   }
 
@@ -1075,7 +1105,7 @@
   }
   const groupGrid = document.createElement('div'); // Kitaplık: grupların hepsi
   groupGrid.className = 'group-grid';
-  [shelf, groupRow, mostPlayed, kindChips].forEach(enableMouseDrag);
+  [shelf, groupRow, mostPlayed, kindChips, suggestions].forEach(enableMouseDrag);
   const DISC_COLORS = ['#c9982e', '#b0532f', '#7d8a4a', '#4f7f86', '#8c5a7c', '#b87d4b'];
   const discColor = track => DISC_COLORS[track.id % DISC_COLORS.length];
   let lastPosition = null; // { fileKey, time }: son dinlenen parçada kalınan yer
@@ -1196,8 +1226,9 @@
     const track = getTrackById(currentTrackId);
     paintDisc(platter, track);
     playlistEl.querySelectorAll('.track-row').forEach(row => paintCover(row.querySelector('.track-cover'), getTrackById(Number(row.dataset.trackId))));
-    shelf.dataset.key = mostPlayed.dataset.key = '';
+    shelf.dataset.key = mostPlayed.dataset.key = suggestions.dataset.key = '';
     renderHome();
+    if (searchTop.isConnected) renderSearchTop();
     publishState();
   }
   function editTrackImage(track) {
@@ -1289,6 +1320,18 @@
     return [added.tile, ...tiles, add.tile];
   }
 
+  // Kitaplıktaki gruplar kutu ya da liste olarak durur; düğmede öteki görünümün simgesi vardır.
+  let groupsAsList = false;
+  function showLayout() {
+    groupGrid.classList.toggle('as-list', groupsAsList);
+    libraryLayout.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${groupsAsList
+      ? '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>'
+      : '<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/>'}</svg>`;
+    libraryLayout.setAttribute('aria-label', groupsAsList ? T`Kutu olarak göster` : T`Liste olarak göster`);
+  }
+  libraryLayout.onclick = () => { groupsAsList = !groupsAsList; storageSet('library-list', groupsAsList); showLayout(); };
+  showLayout();
+
   // Son dinlenen parça kaldığı yerden devam eder.
   function resumeLast() {
     if (homeTrackId !== currentTrackId) loadTrackById(homeTrackId, false, true, true);
@@ -1363,7 +1406,21 @@
     searchQuery = event.target.value;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(renderPlaylist, 100);
+    searchClear.hidden = !searchQuery;
   });
+  searchInput.addEventListener('focus', () => {
+    if (searching || currentFilter !== 'all') return;
+    searching = true;
+    renderPlaylist();
+    playlistEl.scrollTop = 0;
+  });
+  searchClear.onpointerdown = event => event.preventDefault(); // Klavye kapanmasın.
+  searchClear.onclick = () => {
+    clearTimeout(searchTimer);
+    searchQuery = searchInput.value = '';
+    renderPlaylist();
+    searchInput.focus();
+  };
 
   // ---------- Listening stats tracking ----------
 
@@ -1648,6 +1705,8 @@
     volumeChanged() { trackGain = window.PikapPlayback.gain(getTrackById(currentTrackId)); applyVolume(); window.PikapPlayback.scan(tracks); },
     addSongs,
     setView,
+    // Profil değişmeden önce bekleyen kayıtları yazar.
+    flush() { if (isPlaying) savePosition(); flushStint(); saveTrackRecords(); },
     openStats: () => openStatsModal(),
     summary: () => ({ trackCount: tracks.length, groupCount: playlists.length, since: Math.min(...tracks.map(track => track.dateAdded).filter(Boolean), ...playLog.slice(0, 1).map(entry => entry.ts), Date.now()), seconds: tracks.reduce((sum, track) => sum + track.totalListeningSeconds, 0) }),
     previous: () => prevBtn.click(),
@@ -1685,7 +1744,7 @@
     });
     const topArtist = Object.entries(artistSeconds).sort((a, b) => b[1] - a[1])[0];
     const topAlbum = Object.entries(albumSeconds).sort((a, b) => b[1] - a[1])[0];
-    const topTrackEntry = Object.entries(trackCounts).sort((a, b) => b[1] - a[1])[0];
+    const topTrackEntry = Object.entries(trackCounts).filter(([, count]) => count).sort((a, b) => b[1] - a[1])[0];
     return {
       todayMinutes: Math.round(todaySeconds / 60),
       topArtist: topArtist ? { name: topArtist[0], minutes: Math.round(topArtist[1] / 60) } : null,
@@ -1865,6 +1924,10 @@
     window.PikapImages.load().then(refreshImages, error => console.warn('Görseller açılamadı', error));
     if (Number.isFinite(savedPosition?.time)) lastPosition = savedPosition;
     if (savedMembership && typeof savedMembership === 'object') savedMembershipByFileKey = savedMembership;
+    groupsAsList = await storageGet('library-list') === true;
+    showLayout();
+    const savedSearches = await storageGet('recent-searches');
+    if (Array.isArray(savedSearches)) recentSearches = savedSearches.filter(key => typeof key === 'string').slice(0, 12);
     await window.PikapEqualizer.connect(players);
     await restoreLibrary();
     window.PikapPlayback.scan(tracks);

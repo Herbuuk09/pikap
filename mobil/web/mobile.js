@@ -249,6 +249,8 @@
       go();
       slide([side * -90, 0], [0, 1]);
     }
+    // Hızlı kaydırmayı tarayıcı savurma sayıp sonraki ilk dokunuşu yutmasın.
+    bar.addEventListener('touchmove', event => { if (moved && event.cancelable) event.preventDefault(); }, { passive: false });
     bar.addEventListener('pointerup', end);
     bar.addEventListener('pointercancel', end);
     bar.addEventListener('click', event => { if (moved && !play?.contains(event.target)) { event.stopPropagation(); moved = false; } }, true);
@@ -311,7 +313,7 @@
     }
     function openPlayer() {
       document.activeElement?.blur(); // Arama klavyesini kapatır.
-      if (!playerOpen) document.getElementById('deck').scrollTop = 0;
+      if (!playerOpen) { document.getElementById('deck').scrollTop = 0; window.PikapLyrics.opened(); }
       playerOpen = true;
       render();
     }

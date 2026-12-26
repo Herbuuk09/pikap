@@ -140,6 +140,15 @@
   }
   const dots = active => { const row = el('div', 'welcome-dots'); row.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 3; i++) row.append(el('i', i === active ? 'active' : '')); return row; };
 
+  // Kayıttan vazgeçip ya da girişi atlayıp öteki profile geçilebilir.
+  function addProfiles(form) {
+    profile.otherProfiles().then(rows => {
+      if (!rows.length) return;
+      const box = el('div', 'welcome-profiles');
+      box.append(el('p', 'welcome-note', T`Diğer profiller`), ...rows);
+      form.append(box);
+    });
+  }
   function registerForm() {
     const form = el('form', 'welcome-form'), old = profile.get().name;
     form.noValidate = true;
@@ -150,6 +159,7 @@
     form.append(name.box);
     if (canLock) form.append(password.box);
     form.append(remember.button, primary(T`Kaydol`));
+    addProfiles(form);
     onSubmit(form, async () => {
       const good = name.valid();
       if (!password.valid() || !good) { if (!good) name.input.focus(); return; }
@@ -157,6 +167,7 @@
       if (!await storageSet('account', { remember: remember.value(), password: sealed })) throw new Error('Kayıt alanı dolu');
       profile.set({ name: tidy(name.input.value) });
       enter();
+      if (await storageGet('profile-since')) { finish(); return; } // Sonradan eklenen profile özelleştirmeler sorulmaz.
       storageSet('welcome-step', 'look');
       lookScreen();
     });
@@ -210,6 +221,7 @@
       forgot.onclick = () => forgotPassword(async () => { enter(); if (await storageGet('welcome-step')) lookScreen(); else finish(); });
       form.append(forgot);
     }
+    addProfiles(form);
     put('login', hero(T`TEKRAR HOŞ GELDİN :)`), form);
   }
 

@@ -3,12 +3,13 @@
   'use strict';
   const { storageGet, storageSet } = window.PikapStorage;
   const BANDS = [60, 230, 910, 3600, 14000], LIMIT = 12;
+  const LIMITER = -2; // Sınırlayıcının başladığı düzey (dB)
   const PRESETS = [
-    [T`Düz`, [0, 0, 0, 0, 0]], [T`Bas`, [7, 4, 0, 0, 0]], [T`Tiz`, [0, 0, 0, 4, 7]],
-    [T`Vokal`, [-3, 0, 4, 4, 1]], [T`Rock`, [5, 3, -1, 3, 5]], [T`Pop`, [-1, 2, 4, 2, -1]]
+    [T`Düz`, [0, 0, 0, 0, 0]], [T`Bas`, [9, 7, 0, 0, 0]], [T`Tiz`, [0, 0, 1, 7, 9]],
+    [T`Vokal`, [-5, -1, 6, 5, 0]], [T`Rock`, [7, 4, -2, 4, 7]], [T`Pop`, [-2, 3, 5, 3, -2]]
   ];
   let settings = { on: false, gains: [0, 0, 0, 0, 0] };
-  let players = [], context = null, preamp = null, filters = [], suspendTimer, busy = false;
+  let players = [], context = null, preamp = null, limiter = null, output = null, filters = [], suspendTimer, busy = false;
   const ready = storageGet('equalizer').then(saved => {
     if (Array.isArray(saved?.gains) && saved.gains.length === BANDS.length && saved.gains.every(Number.isFinite)) settings = { on: saved.on === true, gains: saved.gains };
   });
@@ -24,15 +25,25 @@
       filter.Q.value = .9;
       return filter;
     });
-    [preamp, ...filters].reduce((from, to) => (from.connect(to), to)).connect(context.destination);
+    limiter = context.createDynamicsCompressor();
+    limiter.knee.value = 0;
+    limiter.attack.value = .002;
+    limiter.release.value = .15;
+    output = context.createGain();
+    [preamp, ...filters, limiter, output].reduce((from, to) => (from.connect(to), to)).connect(context.destination);
     players.forEach(player => context.createMediaElementSource(player).connect(preamp));
   }
   function apply() {
     if (!context) return;
     const gains = settings.on ? settings.gains : BANDS.map(() => 0);
     filters.forEach((filter, index) => filter.gain.setTargetAtTime(gains[index], context.currentTime, .03));
-    // Yükseltilen bant sesi bozmasın diye genel ses o kadar kısılır.
-    preamp.gain.setTargetAtTime(10 ** (-Math.max(0, ...gains) / 20), context.currentTime, .03);
+    // Yükseltilen bant duyulsun diye genel ses yalnızca biraz kısılır; taşan tepeleri sınırlayıcı tutar.
+    const boost = Math.max(0, ...gains);
+    preamp.gain.setTargetAtTime(10 ** (-boost * .3 / 20), context.currentTime, .03);
+    limiter.threshold.value = boost ? LIMITER : 0;
+    limiter.ratio.value = boost ? 20 : 1; // Yükseltme yoksa sese dokunmaz.
+    // Tarayıcının sınırlayıcısı sesi kendiliğinden yükseltir; o fark geri alınır.
+    output.gain.setTargetAtTime(boost ? 10 ** (LIMITER * .95 * .6 / 20) : 1, context.currentTime, .03);
   }
   // Çalma başlayınca uyandırır, durunca pil harcamasın diye uyutur.
   function active(playing) {
